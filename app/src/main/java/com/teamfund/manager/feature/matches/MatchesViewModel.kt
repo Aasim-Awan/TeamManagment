@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.teamfund.manager.core.datastore.UserPreferencesRepository
 import com.teamfund.manager.core.util.CsvExporter
 import com.teamfund.manager.core.util.DateTimeUtils
+import com.teamfund.manager.data.repository.GROUND_FEE_TITLE_PREFIX
 import com.teamfund.manager.domain.model.Expense
 import com.teamfund.manager.domain.model.ExpenseCategory
 import com.teamfund.manager.domain.model.Fine
@@ -62,7 +63,9 @@ data class MatchEditData(
     val match: Match,
     val selectedXi: Set<Long>,
     val hasFeeCharges: Boolean,
-    val hasGroundExpense: Boolean
+    val hasGroundExpense: Boolean,
+    /** The ground was entered or changed as a normal cost, so saving the match leaves it alone. */
+    val groundEnteredByHand: Boolean
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -259,12 +262,15 @@ class MatchesViewModel(
 
     suspend fun fetchMatchForEdit(matchId: Long): MatchEditData? {
         val match = repository.getMatchById(matchId) ?: return null
+        val groundCosts = repository.getExpensesForMatchFlow(matchId).first().filter { it.category == ExpenseCategory.GROUND }
         return MatchEditData(
             match = match,
             selectedXi = repository.getMatchPlayers(matchId).selectedIds(),
             hasFeeCharges = repository.getFinesForMatch(matchId).any { it.reason == FineReason.MATCH_FEE },
-            hasGroundExpense = repository.getExpensesForMatchFlow(matchId).first()
-                .any { it.category == ExpenseCategory.GROUND }
+            hasGroundExpense = groundCosts.isNotEmpty(),
+            groundEnteredByHand = groundCosts.isNotEmpty() && groundCosts.none {
+                it.title.startsWith(GROUND_FEE_TITLE_PREFIX) && it.amountMinorUnits == match.groundFeeMinorUnits
+            }
         )
     }
 

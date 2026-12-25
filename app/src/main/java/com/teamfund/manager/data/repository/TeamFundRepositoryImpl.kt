@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 import androidx.room.withTransaction
 
 /** Title prefix of the ground-fee expense created from a match; used to find it again on delete. */
-private const val GROUND_FEE_TITLE_PREFIX = "Ground fee — "
+internal const val GROUND_FEE_TITLE_PREFIX = "Ground fee — "
 
 class TeamFundRepositoryImpl(
     private val database: TeamFundDatabase

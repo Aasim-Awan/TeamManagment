@@ -36,10 +36,14 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -225,7 +229,9 @@ fun TimeField(label: String, millis: Long, onChange: (Long) -> Unit, modifier: M
 
 /** The amount is the page: one large underlined number. */
 @Composable
-fun BigMoneyField(value: String, onValueChange: (String) -> Unit, currencySymbol: String, label: String, testTag: String) {
+fun BigMoneyField(value: String, onValueChange: (String) -> Unit, currencySymbol: String, label: String, testTag: String, autoFocus: Boolean = false) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (autoFocus) focus.requestFocus() }
     val colors = MaterialTheme.colorScheme
     val style = numberStyle(64.sp).copy(color = colors.onSurface)
     Column {
@@ -234,7 +240,7 @@ fun BigMoneyField(value: String, onValueChange: (String) -> Unit, currencySymbol
             BasicTextField(
                 value = value,
                 onValueChange = { if (it.length <= 12) onValueChange(it) },
-                modifier = Modifier.weight(1f).testTag(testTag).semantics { contentDescription = label },
+                modifier = Modifier.weight(1f).focusRequester(focus).testTag(testTag).semantics { contentDescription = label },
                 textStyle = style,
                 singleLine = true,
                 cursorBrush = SolidColor(colors.onSurface),

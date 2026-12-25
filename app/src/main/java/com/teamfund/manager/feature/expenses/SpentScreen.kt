@@ -121,7 +121,7 @@ private fun SpentForm(state: TeamState, existing: Expense?, matchId: Long?, view
             )
         }
     ) {
-        BigMoneyField(amountText, { amountText = it }, MoneyFormatter.getCurrencySymbol(state.currencyCode), "Amount spent", "expense_amount")
+        BigMoneyField(amountText, { amountText = it }, MoneyFormatter.getCurrencySymbol(state.currencyCode), "Amount spent", "expense_amount", autoFocus = existing == null)
         Choices(ExpenseCategory.entries.map { it to it.shortName }, { it == category }, { category = it }, columns = 3, label = "On")
         if (needsName || showName) AppField("What was it?", name, { name = it }, placeholder = "Trophy", testTag = "expense_name")
 

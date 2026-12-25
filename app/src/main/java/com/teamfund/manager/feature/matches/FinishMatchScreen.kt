@@ -74,8 +74,6 @@ private fun FinishForm(
     val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
     val match = edit.match
     val isFirstFinish = match.result == MatchResult.UPCOMING
-    // A ground cost entered by hand is already shared out, so the form must not charge it again.
-    val groundEnteredByHand = edit.hasGroundExpense && match.groundFeeMinorUnits == 0L
     val last = state.matches.filter { it.id != match.id && it.result != MatchResult.UPCOMING }.maxByOrNull { it.date }
     val useLast = isFirstFinish && match.matchFeeMinorUnits == 0L && match.groundFeeMinorUnits == 0L &&
         last != null && last.matchFeeMinorUnits + last.groundFeeMinorUnits > 0L
@@ -86,7 +84,7 @@ private fun FinishForm(
     var played by rememberSaveable { mutableStateOf(edit.selectedXi.ifEmpty { if (isFirstFinish) suggestedLineUp else emptySet() }.toList()) }
     var feeText by rememberSaveable { mutableStateOf(MoneyFormatter.toInput(if (useLast) last!!.matchFeeMinorUnits else match.matchFeeMinorUnits)) }
     var groundText by rememberSaveable {
-        mutableStateOf(if (groundEnteredByHand) "" else MoneyFormatter.toInput(if (useLast) last!!.groundFeeMinorUnits else match.groundFeeMinorUnits))
+        mutableStateOf(MoneyFormatter.toInput(if (useLast) last!!.groundFeeMinorUnits else match.groundFeeMinorUnits))
     }
     var toss by rememberSaveable { mutableStateOf(match.tossWinner.orEmpty()) }
     var bestPlayerId by rememberSaveable { mutableStateOf(match.playerOfTheMatchId) }
@@ -95,10 +93,11 @@ private fun FinishForm(
     var pickBest by rememberSaveable { mutableStateOf(false) }
 
     val fee = MoneyFormatter.toMinorUnits(feeText)
-    val ground = MoneyFormatter.toMinorUnits(groundText)
+    // A ground cost entered by hand is already shared out, so the form must not charge it again.
+    val ground = if (edit.groundEnteredByHand) match.groundFeeMinorUnits else MoneyFormatter.toMinorUnits(groundText)
     // Saved fees that were never charged stay that way unless the amount changes.
     val chargesFee = isFirstFinish || edit.hasFeeCharges || fee != match.matchFeeMinorUnits
-    val chargesGround = isFirstFinish || edit.hasGroundExpense || ground != match.groundFeeMinorUnits
+    val chargesGround = !edit.groundEnteredByHand && (isFirstFinish || edit.hasGroundExpense || ground != match.groundFeeMinorUnits)
     val each = (if (chargesFee) fee else 0L) + if (chargesGround && played.isNotEmpty()) ground / played.size else 0L
     val pickable = state.players.filter { it.isActive || it.id in edit.selectedXi }
     val missing = when {
@@ -153,11 +152,11 @@ private fun FinishForm(
         Section("Fees", { if (useLast) MutedSmall("Same as last time") }) {
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppField("Match fee, each", feeText, { feeText = it }, Modifier.weight(1f), "0", KeyboardType.Decimal, testTag = "match_fee")
-                if (!groundEnteredByHand) {
+                if (!edit.groundEnteredByHand) {
                     AppField("Ground, shared", groundText, { groundText = it }, Modifier.weight(1f), "0", KeyboardType.Decimal, testTag = "ground_fee")
                 }
             }
-            if (groundEnteredByHand) Muted("The ground is already entered as a cost.", Modifier.padding(top = 8.dp))
+            if (edit.groundEnteredByHand) Muted("The ground is already entered as a cost.", Modifier.padding(top = 8.dp))
         }
         if (showMore) {
             Choices(

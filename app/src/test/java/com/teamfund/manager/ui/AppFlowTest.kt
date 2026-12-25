@@ -1,6 +1,7 @@
 package com.teamfund.manager.ui
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -66,6 +67,7 @@ class AppFlowTest {
         capture("05-add")
         tap("We spent money", last = true)
         await("Enter the amount.")
+        compose.onNodeWithTag("expense_amount").assertIsFocused()
         type("expense_amount", "80")
         await("4 players are charged", substring = true)
         capture("06-spent")
@@ -148,6 +150,18 @@ class AppFlowTest {
         await("We won")
         assertEquals(6500L + 7500L, owed())
         capture("19-result")
+        // A renamed ground cost belongs to the user: editing the match must neither count nor change it.
+        val ground = runBlocking {
+            repository.getExpensesFlow(repository.getAllTeamsFlow().first().first().id).first().first { it.matchId != null }
+        }
+        runBlocking { repository.saveExpenseWithShares(ground.copy(title = "Pitch"), ground.shares) }
+        tap("Edit")
+        await("3 players, \$15 each.")
+        capture("19b-edit-result")
+        tapTag("finish_match")
+        await("We won")
+        assertEquals(6500L + 7500L, owed())
+        assertEquals(3000L, runBlocking { repository.getMatchById(ground.matchId!!) }!!.groundFeeMinorUnits)
         tap("Add player stats")
         await("Save stats")
         capture("20-stats")
