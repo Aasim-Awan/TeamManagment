@@ -53,6 +53,7 @@ fun TeamScreen(
     viewModel: TeamViewModel,
     onSettings: () -> Unit,
     onNewTeam: () -> Unit,
+    onShareList: () -> Unit,
     onPlayer: (Long) -> Unit,
     onSpent: () -> Unit,
     onNewMatch: () -> Unit,
@@ -65,8 +66,7 @@ fun TeamScreen(
     var showTeams by rememberSaveable { mutableStateOf(false) }
 
     val active = state.summaries.filter { it.player.isActive }
-    val owing = state.summaries.filter { it.amountTeamShouldCollectMinorUnits > 0L }
-        .sortedByDescending { it.amountTeamShouldCollectMinorUnits }
+    val owing = state.owing
     val paidUp = active.filter { it.amountTeamShouldCollectMinorUnits == 0L }
         .sortedWith(compareByDescending<PlayerFinancialSummary> { it.teamOwesMinorUnits }.thenByDescending { it.aheadMinorUnits }.thenBy { it.player.name.lowercase() })
     val former = state.summaries.filter { !it.player.isActive && it.amountTeamShouldCollectMinorUnits == 0L }
@@ -116,7 +116,7 @@ fun TeamScreen(
                 }
             }
         } else {
-            Section("Still to pay") {
+            Section("Still to pay", { LinkButton("Share list", onShareList) }) {
                 owing.forEach { summary -> OwingRow(state, summary, viewModel, onPlayer) }
             }
         }

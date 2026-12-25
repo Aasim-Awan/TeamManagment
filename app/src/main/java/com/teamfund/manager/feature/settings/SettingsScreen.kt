@@ -44,9 +44,11 @@ import com.teamfund.manager.core.designsystem.StatusText
 import com.teamfund.manager.core.util.AppPrivacy
 import com.teamfund.manager.core.util.Currencies
 import com.teamfund.manager.core.util.DateTimeUtils
+import com.teamfund.manager.core.util.MessageLanguage
 import com.teamfund.manager.core.util.MoneyFormatter
 import com.teamfund.manager.domain.model.DueSchedule
 import com.teamfund.manager.feature.history.ExportSheet
+import com.teamfund.manager.feature.team.LanguageChoice
 import com.teamfund.manager.feature.team.TeamViewModel
 import com.teamfund.manager.feature.team.count
 
@@ -54,6 +56,7 @@ import com.teamfund.manager.feature.team.count
 fun SettingsScreen(
     viewModel: TeamViewModel,
     onBack: () -> Unit,
+    onPayTo: () -> Unit,
     onDues: () -> Unit,
     onSeasons: () -> Unit,
     onKit: () -> Unit,
@@ -62,6 +65,7 @@ fun SettingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val theme by viewModel.themeMode.collectAsStateWithLifecycle("SYSTEM")
+    val sharing by viewModel.shareSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val team = state.team ?: return LoadingScreen()
     var sheet by rememberSaveable { mutableStateOf("") }
@@ -79,6 +83,7 @@ fun SettingsScreen(
 
     AppScreen("Settings", onBack = onBack) {
         Section(team.name) {
+            RuledRow("Where players pay you", sharing?.account?.line ?: "Not set up", onPayTo) { Chevron() }
             val due = state.dueSchedules.filter { it.isActive }.minByOrNull { it.nextDueDate }
             RuledRow(
                 "Monthly dues",
@@ -89,6 +94,7 @@ fun SettingsScreen(
             RuledRow("Kit", "Balls, pads and stock", onKit) { Chevron() }
             RuledRow("Currency", Currencies.label(team.currencyCode), { sheet = "currency" }) { Chevron() }
         }
+        LanguageChoice(sharing?.language ?: MessageLanguage.ENGLISH, viewModel::setMessageLanguage, "Message language")
         Choices(
             listOf("SYSTEM" to "Phone", "LIGHT" to "Light", "DARK" to "Dark"),
             { it == theme }, viewModel::setThemeMode, label = "Theme"

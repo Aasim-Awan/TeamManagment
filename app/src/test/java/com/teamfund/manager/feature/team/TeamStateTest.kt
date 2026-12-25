@@ -9,7 +9,9 @@ import com.teamfund.manager.domain.model.FineReason
 import com.teamfund.manager.domain.model.Player
 import com.teamfund.manager.domain.model.PlayerFinancialSummary
 import com.teamfund.manager.domain.model.Settlement
+import com.teamfund.manager.domain.model.SettlementAdjustmentKind
 import com.teamfund.manager.domain.usecase.AllocatePaymentsUseCase
+import com.teamfund.manager.domain.usecase.CalculatePlayerBalancesUseCase
 import com.teamfund.manager.feature.expenses.fixedAmountEach
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -42,6 +44,25 @@ class TeamStateTest {
         val state = state(listOf(Settlement(id = 7, teamId = 1, date = 3_000, fromPlayerId = 1, amountMinorUnits = 1200)))
         assertEquals(listOf("Late" to 300L), state.openCharges(1).map { it.label to it.amountMinorUnits })
         assertEquals(1000L, state.openCharges(2).single().amountMinorUnits)
+    }
+
+    @Test
+    fun owedLines_addUpToTheTotal_whenTheTeamGaveMoney() {
+        // Paid the 1000 ground share, then got 200 back from the team.
+        val records = listOf(
+            Settlement(id = 7, teamId = 1, date = 3_000, fromPlayerId = 1, amountMinorUnits = 1000, expenseId = 10, adjustmentKind = SettlementAdjustmentKind.PLAYER_TO_TEAM),
+            Settlement(id = 8, teamId = 1, date = 4_000, fromPlayerId = 0, toPlayerId = 1, amountMinorUnits = 200, adjustmentKind = SettlementAdjustmentKind.TEAM_TO_PLAYER)
+        )
+        val ground = Expense(
+            id = 10, teamId = 1, title = "Ground", category = ExpenseCategory.GROUND, amountMinorUnits = 1500, date = 1_000,
+            shares = listOf(ExpenseShare(id = 1, expenseId = 10, playerId = 1, shareAmountMinorUnits = 1000, paidAmountMinorUnits = 1000))
+        )
+        val balls = ground.copy(id = 11, title = "Balls", date = 2_000, shares = listOf(ExpenseShare(id = 2, expenseId = 11, playerId = 1, shareAmountMinorUnits = 500)))
+        val expenses = AllocatePaymentsUseCase().execute(listOf(ground, balls), emptyList(), records, emptyList())
+        val summaries = CalculatePlayerBalancesUseCase().execute(listOf(sam), emptyList(), expenses, expenses.flatMap { it.shares }, records)
+        val state = TeamState(players = listOf(sam), summaries = summaries, expenses = expenses, settlements = records)
+        assertEquals(700L, state.summary(1)!!.amountTeamShouldCollectMinorUnits)
+        assertEquals(listOf("Balls" to 500L, "Money from the team" to 200L), state.owedLines(1).map { it.label to it.amountMinorUnits })
     }
 
     @Test

@@ -71,7 +71,7 @@ class StoreScreenshotTest {
         compose.onAllNodesWithText("Sam Patel").onFirst().performClick()
         awaitText("What for")
         capture("02-players")
-        compose.onAllNodesWithText("Paid a different amount").onFirst().performClick()
+        compose.onAllNodesWithText("Other amount").onFirst().performClick()
         awaitText("Sam Patel paid")
         compose.onNodeWithTag("payment_amount").performTextInput("20")
         capture("08-settlements")

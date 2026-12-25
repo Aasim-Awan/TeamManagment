@@ -1,6 +1,6 @@
 # TeamFund Manager Privacy Policy
 
-Effective date: November 11, 2026
+Effective date: December 25, 2026
 
 Publisher: S&Ainnovation
 
@@ -8,7 +8,7 @@ Privacy and support contact: sainnovation14@gmail.com
 
 ## Information used by the app
 
-TeamFund Manager stores information you enter: team names, player names and optional phone numbers, match details, expenses, contributions, expense splits and settlements. These records are used to provide team administration, fixture scheduling and financial bookkeeping on your device.
+TeamFund Manager stores information you enter: team names, player names and optional phone numbers, match details, expenses, contributions, expense splits and settlements. You may also enter the account number and name where players should pay you. These records are used to provide team administration, fixture scheduling and financial bookkeeping on your device.
 
 ## Local storage and security
 
@@ -16,7 +16,7 @@ The app works locally without an online account or team synchronization service.
 
 ## Sharing and exports
 
-You may choose to export financial reports as CSV or share match details through Android's share sheet. Selected receiving apps handle these copies under their own privacy policies. CSV reports may include player names and financial information. Choose recipients carefully. CSV exports do not preserve all team records and are not complete backups.
+You may choose to export financial reports as CSV, share match details, send payment reminders, or share a list of who has paid as text or a picture, through a messaging app or Android's share sheet. Selected receiving apps handle these copies under their own privacy policies. CSV reports, reminders and team lists may include player names, financial information and the payment account you entered. Choose recipients carefully. CSV exports do not preserve all team records and are not complete backups.
 
 ## Android backups
 
@@ -28,11 +28,11 @@ Local records remain until you remove them or use Settings → Delete everything
 
 ## Permissions and external services
 
-File import uses Android's system file picker. Sharing uses Android's share sheet. The app does not request notification permission and does not send reminders or notifications. Opening a policy or support link uses your chosen browser or email app. Those services may process connection information or messages under their own policies. The app does not request internet, contacts, location, camera or microphone permissions and does not access your address book to populate the roster.
+File import uses Android's system file picker. Sharing uses Android's share sheet. The app does not request notification permission and sends no notifications or messages by itself. When you choose to remind a player, a messaging app on your phone opens with the message, the amount owed and, if you saved it, the player's phone number; you press send in that app. Opening a policy or support link uses your chosen browser or email app. Those services may process connection information or messages under their own policies. The app does not request internet, contacts, location, camera or microphone permissions and does not access your address book to populate the roster.
 
 ## Payments, advertising and tracking
 
-TeamFund records payment information for bookkeeping; it does not move money, process payments or request bank-account or payment-card credentials. This version has no advertising or analytics SDK enabled and does not send team records to an advertising or analytics service.
+TeamFund records payment information for bookkeeping; it does not move money, process payments or request PINs, passwords or payment-card details. The payment account you enter is stored on your device and appears only in messages and pictures you choose to share. This version has no advertising or analytics SDK enabled and does not send team records to an advertising or analytics service.
 
 ## Children and team records
 

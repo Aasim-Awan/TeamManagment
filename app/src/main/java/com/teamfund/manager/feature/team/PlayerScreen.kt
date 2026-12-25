@@ -1,5 +1,7 @@
 package com.teamfund.manager.feature.team
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +35,7 @@ import com.teamfund.manager.core.designsystem.RuledRow
 import com.teamfund.manager.core.designsystem.Section
 import com.teamfund.manager.core.util.DateTimeUtils
 import com.teamfund.manager.core.util.MoneyFormatter
+import com.teamfund.manager.core.util.TeamMessages
 import com.teamfund.manager.domain.model.CricketRole
 import com.teamfund.manager.domain.model.FineReason
 import com.teamfund.manager.domain.model.Player
@@ -46,6 +49,7 @@ fun PlayerScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onAmount: (toPlayer: Boolean) -> Unit,
+    onRemind: () -> Unit,
     onExpense: (Long) -> Unit,
     onRecord: (RecordKind, Long) -> Unit,
     onHistory: () -> Unit
@@ -60,6 +64,7 @@ fun PlayerScreen(
     val ahead = summary.aheadMinorUnits
     val fund = state.finance.teamFundBalanceMinorUnits
     var showCharge by rememberSaveable { mutableStateOf(false) }
+    var askPhone by rememberSaveable { mutableStateOf(false) }
 
     AppScreen(
         player.name,
@@ -72,7 +77,12 @@ fun PlayerScreen(
                         "Paid ${state.money(owed)}", { viewModel.playerPaid(playerId, owed, onSaved = onBack) },
                         Modifier.fillMaxWidth().testTag("player_paid"), ButtonKind.PAID, !isSaving
                     )
-                    AppButton("Paid a different amount", { onAmount(false) }, kind = ButtonKind.LINE)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AppButton("Other amount", { onAmount(false) }, Modifier.weight(1f), ButtonKind.LINE)
+                        AppButton("Remind", {
+                            if (TeamMessages.chatNumber(player.phoneNumber, state.currencyCode) == null) askPhone = true else onRemind()
+                        }, Modifier.weight(1f), ButtonKind.LINE)
+                    }
                 }
                 teamOwes > 0L -> {
                     Text(
@@ -104,12 +114,14 @@ fun PlayerScreen(
         )
         if (about.isNotEmpty()) Muted(about.joinToString(", "))
 
-        val open = state.openCharges(playerId)
+        val open = state.owedLines(playerId)
         if (open.isNotEmpty()) {
             Section("What for") {
                 open.forEach { charge ->
-                    RuledRow(charge.label, DateTimeUtils.formatDate(charge.date), {
-                        if (charge.expenseId != null) onExpense(charge.expenseId) else onRecord(RecordKind.CHARGE, charge.fineId ?: 0L)
+                    RuledRow(charge.label, DateTimeUtils.formatDate(charge.date), when {
+                        charge.expenseId != null -> ({ onExpense(charge.expenseId) })
+                        charge.fineId != null -> ({ onRecord(RecordKind.CHARGE, charge.fineId) })
+                        else -> null
                     }) { Amount(state.money(charge.amountMinorUnits)) }
                 }
             }
@@ -143,6 +155,12 @@ fun PlayerScreen(
     }
 
     if (showCharge) ChargeSheet(state, player, viewModel) { showCharge = false }
+    if (askPhone) {
+        PhoneSheet(
+            player, state, viewModel, "Save and write the message",
+            onSaved = { askPhone = false; onRemind() }, onDismiss = { askPhone = false }, onSkip = { askPhone = false; onRemind() }
+        )
+    }
 }
 
 @Composable

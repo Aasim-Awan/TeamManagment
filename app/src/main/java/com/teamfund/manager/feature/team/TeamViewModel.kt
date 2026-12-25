@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.teamfund.manager.core.common.SaveGuard
 import com.teamfund.manager.core.datastore.UserPreferencesRepository
+import com.teamfund.manager.core.util.MessageLanguage
+import com.teamfund.manager.core.util.PayAccount
 import com.teamfund.manager.domain.model.Contribution
 import com.teamfund.manager.domain.model.CricketRole
 import com.teamfund.manager.domain.model.DuePeriod
@@ -34,9 +36,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -45,6 +49,9 @@ import java.time.ZoneId
 
 /** Shown at the bottom of any screen; [undo] takes the action back. */
 class AppMessage(val text: String, val undo: (suspend () -> Unit)? = null)
+
+/** What messages to players need besides the records. */
+data class ShareSettings(val account: PayAccount?, val language: MessageLanguage)
 
 /** The open team and every change to its players and money. One instance is shared by all screens. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -70,6 +77,12 @@ class TeamViewModel(
         }.flatMapLatest { (team, teams) ->
             if (team == null) flowOf(TeamState(isLoading = false)) else teamFlow(team, teams)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, TeamState())
+
+    /** Null until the saved choices are read, so a message is never shown without its account. */
+    val shareSettings: StateFlow<ShareSettings?> = state.map { it.team?.id }.distinctUntilChanged().flatMapLatest { teamId ->
+        if (teamId == null) flowOf(null)
+        else combine(preferences.payAccountFlow(teamId), preferences.messageLanguageFlow, ::ShareSettings)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     @Suppress("UNCHECKED_CAST")
     private fun teamFlow(team: Team, teams: List<Team>): Flow<TeamState> = combine(
@@ -295,6 +308,14 @@ class TeamViewModel(
         }
     }
 
+    fun savePhone(playerId: Long, phoneNumber: String, onSaved: () -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            val player = repository.getPlayerById(playerId) ?: return@launch
+            repository.updatePlayer(player.copy(phoneNumber = phoneNumber.trim(), updatedAt = System.currentTimeMillis()))
+            onSaved()
+        }
+    }
+
     /** A player with records is kept as a former player, so nothing they owe or paid is lost. */
     fun playerLeft(player: Player, onDone: () -> Unit) {
         saveGuard.launch(viewModelScope) {
@@ -344,6 +365,17 @@ class TeamViewModel(
 
     fun setThemeMode(mode: String) {
         viewModelScope.launch { preferences.setThemeMode(mode) }
+    }
+
+    fun setMessageLanguage(language: MessageLanguage) {
+        viewModelScope.launch { preferences.setMessageLanguage(language) }
+    }
+
+    fun setPayAccount(account: PayAccount?, onSaved: () -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            preferences.setPayAccount(state.value.team?.id ?: return@launch, account)
+            onSaved()
+        }
     }
 
     fun setCurrency(code: String) {
@@ -402,6 +434,7 @@ class TeamViewModel(
         saveGuard.launch(viewModelScope) {
             repository.clearAllData()
             preferences.clearActiveTeamId()
+            preferences.clearPayAccounts()
             onDone()
         }
     }

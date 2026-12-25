@@ -12,11 +12,14 @@ object Routes {
     const val SEASONS = "seasons"
     const val KIT = "kit"
     const val RULES = "rules"
+    const val PAY_TO = "payTo"
+    const val SHARE_LIST = "shareList"
 
     const val PLAYER = "player/{playerId}"
     const val ENTRIES = "entries/{playerId}"
     const val EDIT_PLAYER = "editPlayer?playerId={playerId}"
     const val AMOUNT = "amount/{playerId}?toPlayer={toPlayer}"
+    const val REMIND = "remind/{playerId}"
     const val RECORD = "record/{kind}/{id}"
     const val SPENT = "spent?matchId={matchId}&expenseId={expenseId}"
     const val COST = "cost/{expenseId}"
@@ -29,6 +32,7 @@ object Routes {
     fun entries(id: Long) = "entries/$id"
     fun editPlayer(id: Long? = null) = if (id == null) "editPlayer" else "editPlayer?playerId=$id"
     fun amount(playerId: Long, toPlayer: Boolean) = "amount/$playerId?toPlayer=$toPlayer"
+    fun remind(playerId: Long) = "remind/$playerId"
     fun record(kind: RecordKind, id: Long) = "record/$kind/$id"
     fun spent(matchId: Long? = null, expenseId: Long? = null) =
         "spent?matchId=${matchId ?: 0L}&expenseId=${expenseId ?: 0L}"

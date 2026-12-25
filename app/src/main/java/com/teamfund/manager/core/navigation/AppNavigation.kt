@@ -23,6 +23,7 @@ import com.teamfund.manager.feature.matches.MatchesViewModel
 import com.teamfund.manager.feature.matches.ResultScreen
 import com.teamfund.manager.feature.matches.StatsScreen
 import com.teamfund.manager.feature.settings.DuesScreen
+import com.teamfund.manager.feature.settings.PayToScreen
 import com.teamfund.manager.feature.settings.SeasonsScreen
 import com.teamfund.manager.feature.settings.SettingsScreen
 import com.teamfund.manager.feature.team.AmountScreen
@@ -31,7 +32,9 @@ import com.teamfund.manager.feature.team.EditPlayerScreen
 import com.teamfund.manager.feature.team.PlayerScreen
 import com.teamfund.manager.feature.team.RecordKind
 import com.teamfund.manager.feature.team.RecordScreen
+import com.teamfund.manager.feature.team.RemindScreen
 import com.teamfund.manager.feature.team.RulesScreen
+import com.teamfund.manager.feature.team.ShareListScreen
 import com.teamfund.manager.feature.team.TeamScreen
 import com.teamfund.manager.feature.team.TeamViewModel
 
@@ -71,6 +74,7 @@ fun AppNavigation(navController: NavHostController, appContainer: AppContainer, 
                 team,
                 onSettings = { go(Routes.SETTINGS) },
                 onNewTeam = { go(Routes.START) },
+                onShareList = { go(Routes.SHARE_LIST) },
                 onPlayer = { go(Routes.player(it)) },
                 onSpent = { go(Routes.spent()) },
                 onNewMatch = { go(Routes.match()) },
@@ -100,6 +104,7 @@ fun AppNavigation(navController: NavHostController, appContainer: AppContainer, 
                 onBack = { leave(entry) },
                 onEdit = { go(Routes.editPlayer(playerId)) },
                 onAmount = { go(Routes.amount(playerId, it)) },
+                onRemind = { go(Routes.remind(playerId)) },
                 onExpense = { go(Routes.cost(it)) },
                 onRecord = { kind, id -> go(Routes.record(kind, id)) },
                 onHistory = { go(Routes.entries(playerId)) }
@@ -125,6 +130,11 @@ fun AppNavigation(navController: NavHostController, appContainer: AppContainer, 
                 onBack = { leave(entry) }, onSaved = { leave(entry) }
             )
         }
+        composable(Routes.REMIND, listOf(id("playerId"))) { entry ->
+            RemindScreen(entry.id("playerId"), team, onBack = { leave(entry) }, onPayTo = { go(Routes.PAY_TO) })
+        }
+        composable(Routes.SHARE_LIST) { entry -> ShareListScreen(team) { leave(entry) } }
+        composable(Routes.PAY_TO) { entry -> PayToScreen(team) { leave(entry) } }
         composable(Routes.RECORD, listOf(id("id"))) { entry ->
             RecordScreen(
                 RecordKind.valueOf(entry.arguments?.getString("kind") ?: RecordKind.PAYMENT.name), entry.id("id"), team,
@@ -186,6 +196,7 @@ fun AppNavigation(navController: NavHostController, appContainer: AppContainer, 
             SettingsScreen(
                 team,
                 onBack = { leave(entry) },
+                onPayTo = { go(Routes.PAY_TO) },
                 onDues = { go(Routes.DUES) },
                 onSeasons = { go(Routes.SEASONS) },
                 onKit = { go(Routes.KIT) },

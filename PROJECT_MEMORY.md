@@ -8,6 +8,7 @@
 - Team: fund, to collect, who owes, one-tap "Mark paid" with Undo; player screen, other amounts, fines, change or remove a payment. No team yet = Welcome, then two-step setup.
 - Matches: past match without a result asks to be finished; Finish match = result, who played, match fee, ground fee, saved together.
 - History: Entries (filter by type, player, month) and Totals; export sheet. Settings: dues, seasons, kit, currency, theme, export, import, delete everything, help, support, privacy.
+- Messages: TeamFund never sends anything; the user presses send in their own app. The payment account is saved per team and the language once for the app, both in DataStore; "Delete everything" clears the accounts. Local 03xx numbers get +92 only in PKR teams; elsewhere the number must start with +.
 - Routes are in `core/navigation/Screen.kt` (`Routes`). Shared parts: `core/designsystem/Parts.kt`, `FormComponents.kt`, `Theme.kt` (Barlow fonts, licence in `assets/licenses`).
 - Monthly dues start from the 1st of the current month, so the Team tab asks at once and then every 1st.
 - CSV: every export starts with a UTF-8 BOM. Full report = one table, fixed columns `Section,Date,Description,Player,Category,Amount,Currency,Notes` (`CsvExporter.FULL_REPORT_HEADER`); files named `<team>-<kind>-<yyyy-mm-dd>.csv`.
@@ -43,8 +44,11 @@
 - 2026-12-25: Payment rules written in `docs/PAYMENT_RULES.md`. Design artifact updated (same link): new tally-mark icon, splash, welcome, two-step team setup, team switcher, payment detail / change / remove, "How payments work". Design only; app icon and screens unchanged in code.
 - 2026-12-25: New UI built from the approved design on branch `new-ui`; 26 old UI files (Home, Players, Funds, Settle, Expenses, Reports screens and their ViewModels) removed. New tally icon, splash, Barlow type. Team and players are saved in one transaction (`createTeamWithPlayers`). Ground fee is shared by who played and follows line-up changes. No schema change, no Gradle change. Debug build and 69 unit tests pass; screens checked in rendered pictures only, not on a phone.
 - 2026-12-25: After a check on a phone (Redmi, Android 12) with real data: editing a match whose ground cost was entered or renamed by hand no longer counts that cost in the summary, hides the ground field and keeps the saved fee (`MatchEditData.groundEnteredByHand`). A new expense opens with the amount focused so the keyboard shows. Covered in `AppFlowTest` and checked on the phone (nothing saved).
+- 2026-12-25: Payment reminders and a group list built from the approved design (page "New: Messages" in the same design artifact). Player screen has "Remind" (`RemindScreen`): editable message with what is owed, in English or Roman Urdu, opened in the chat with the player. Team tab has "Share list" (`ShareListScreen`): picture or text, with names or totals only. Settings has "Where players pay you" (`PayToScreen`) and "Message language". Texts and phone number rules are in `core/util/TeamMessages.kt`, tested in `TeamMessagesTest` and `AppFlowTest`. No schema, Gradle or permission change. Privacy text updated in the app and `docs/PRIVACY_POLICY.md`.
+- 2026-12-25: On the phone one player's lines added up to 200 less than the total, because money the team gave a player belongs to no charge. `TeamState.owedLines` adds a "Money from the team" line on the player screen and in the reminder. Totals unchanged. Installed over the old app and checked on the phone: Share list picture, share sheet, Remind, payment account and Settings; records unchanged, nothing sent. Not checked: opening a real chat, because no player has a number saved.
 
 ## Pending / open decisions
+- Not built, for later: automatic reminders, a "Reminded" mark, backup and restore, Urdu for the whole app.
 - All 9 bugs of the 2026-12-25 review are fixed in code; debug build and all unit tests pass (2026-12-25); still need a check on a phone. Fines saved before the fix stay paid; correct them by hand.
 - Phone check (2026-12-25): old data, totals, main screens, keyboard and dark theme are fine; no crash. Still to check on a phone: Mark paid and Undo, Finish match, any save, large text, splash and icon, and first-open speed of History in a release build (about 2 s in debug).
 - Before release: rebuild store images. Raw screens are new, but framed screenshots, feature graphic and `play-icon-512.png` still show the old app. `scripts/build-store-assets.cjs` is updated; it needs the `sharp` module, which is no longer on this Mac.
@@ -58,6 +62,7 @@
 - Smaller: hardcoded strings (no `strings.xml`), currency change relabels amounts, Room schema `3.json` has the same hash as `4.json`.
 
 ## Project rules & gotchas
+- Never write "WhatsApp" or show its logo in the app, store listing or privacy text (owner decision 2026-12-25; Meta brand rules). Only the link (`wa.me`) and package names in `RemindScreen.kt` use it. Say "chat" or "messaging app".
 - Ask before any code change, Gradle file change, or Gradle task.
 - Room `@Upsert` returns -1 when it updates; never use its return value as the id on edit.
 - Player id `0L` = Team Fund (in expense shares and settlement `fromPlayerId`).

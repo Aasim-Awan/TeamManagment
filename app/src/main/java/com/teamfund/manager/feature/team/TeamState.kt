@@ -2,6 +2,7 @@ package com.teamfund.manager.feature.team
 
 import com.teamfund.manager.core.util.DateTimeUtils
 import com.teamfund.manager.core.util.MoneyFormatter
+import com.teamfund.manager.core.util.TeamList
 import com.teamfund.manager.domain.model.Contribution
 import com.teamfund.manager.domain.model.DueSchedule
 import com.teamfund.manager.domain.model.Expense
@@ -66,6 +67,8 @@ data class TeamState(
     val currencyCode: String get() = team?.currencyCode ?: "USD"
     val activePlayers: List<Player> get() = players.filter { it.isActive }
     val activeSeason: Season? get() = seasons.find { it.isActive }
+    val owing: List<PlayerFinancialSummary>
+        get() = summaries.filter { it.amountTeamShouldCollectMinorUnits > 0L }.sortedByDescending { it.amountTeamShouldCollectMinorUnits }
     val hasNoRecords: Boolean
         get() = expenses.isEmpty() && contributions.isEmpty() && settlements.isEmpty() && fines.isEmpty() && matches.isEmpty()
 
@@ -74,6 +77,17 @@ data class TeamState(
     /** Player 0 is the team fund; a missing player keeps the entry readable. */
     fun playerName(playerId: Long?): String =
         if (playerId == null || playerId == 0L) "Team fund" else players.find { it.id == playerId }?.name ?: "Former player"
+
+    /** What the team group is told: the same totals and names as the Team tab. */
+    fun shareList(date: String): TeamList {
+        val active = summaries.filter { it.player.isActive }
+        val paid = active.filter { it.amountTeamShouldCollectMinorUnits == 0L }
+        return TeamList(
+            team?.name.orEmpty(), date, money(finance.teamFundBalanceMinorUnits), money(finance.totalOutstandingDebtMinorUnits),
+            owing.map { it.player.name.trim() to money(it.amountTeamShouldCollectMinorUnits) },
+            paid.map { it.player.name.trim() }.sortedBy { it.lowercase() }, paid.size, active.size
+        )
+    }
 
     fun summary(playerId: Long): PlayerFinancialSummary? = summaries.find { it.player.id == playerId }
 
@@ -93,6 +107,18 @@ data class TeamState(
             OpenCharge(fineLabel(it), fineShortLabel(it), it.date, openFines.getValue(it.id), fineId = it.id)
         }
         return (shares + charges).sortedBy { it.date }
+    }
+
+    /**
+     * Everything behind the amount a player owes. Money the team gave them is owed back but belongs to
+     * no charge, so without its own line the list would add up to less than the total.
+     */
+    fun owedLines(playerId: Long): List<OpenCharge> {
+        val open = openCharges(playerId)
+        val rest = (summary(playerId)?.amountTeamShouldCollectMinorUnits ?: 0L) - open.sumOf { it.amountMinorUnits }
+        val received = settlements.filter { it.toPlayerId == playerId }.maxByOrNull { it.date }
+        if (rest <= 0L || received == null) return open
+        return open + OpenCharge("Money from the team", "money from the team", received.date, rest)
     }
 
     fun openSummary(playerId: Long): String {

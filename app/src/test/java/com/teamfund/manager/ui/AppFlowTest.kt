@@ -17,10 +17,12 @@ import com.teamfund.manager.TeamFundApplication
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -41,6 +43,8 @@ class AppFlowTest {
         runBlocking {
             repository.clearAllData()
             preferences.clearActiveTeamId()
+            preferences.clearPayAccounts()
+            preferences.setMessageLanguage(com.teamfund.manager.core.util.MessageLanguage.ENGLISH)
             preferences.setThemeMode("LIGHT")
         }
         await("Know who has paid", substring = true)
@@ -89,13 +93,45 @@ class AppFlowTest {
         tap("Danish Ali")
         await("What for")
         capture("09-player")
+        tap("Remind")
+        await("Danish's mobile number")
+        type("chat_phone", "07700 900123")
+        await("Start with + and the country code.")
+        capture("09a-remind-phone")
+        compose.onNodeWithTag("chat_phone").performTextReplacement("+44 7700 900123")
+        tapTag("save_phone")
+        await("opens with this message", substring = true)
+        await("Not in the message")
+        tap("Add", exact = true)
+        await("Bank or app")
+        type("pay_service", "PayPal")
+        type("pay_number", "northside@example.com")
+        type("pay_holder", "Adam Cole")
+        await("In your messages")
+        capture("09b-pay-to")
+        tapTag("save_pay_to")
+        await("Pay to PayPal northside@example.com (Adam Cole).", substring = true)
+        await("Hi Danish, you have $20 to pay for Northside Cricket.", substring = true)
+        capture("09c-remind")
+        tapTag("choice_Roman Urdu")
+        await("Salam Danish, Northside Cricket ke $20 baqi hain.", substring = true)
+        capture("09d-remind-urdu")
+        tapTag("open_chat")
+        with(startedIntent()) {
+            assertEquals("com.whatsapp", `package`)
+            assertEquals("wa.me", data?.host)
+            assertEquals("/447700900123", data?.path)
+            assertTrue(data?.getQueryParameter("text").orEmpty().startsWith("Salam Danish"))
+        }
+        tapTag("top_bar_back_button")
+        await("What for")
         tap("Add a fine or charge")
         await("Charge Danish")
         type("charge_amount", "5")
         capture("10-charge")
         tapTag("add_charge")
         compose.waitUntil(20000) { owed() == 6500L }
-        tap("Paid a different amount")
+        tap("Other amount")
         await("Danish Ali paid")
         type("payment_amount", "30")
         await("comes off the next charge", substring = true)
@@ -123,6 +159,31 @@ class AppFlowTest {
         await("What for")
         tapTag("top_bar_back_button")
 
+        await("Paid up")
+        tap("Share list")
+        await("Share with the team")
+        capture("15a-share-picture")
+        // Without the record flag nothing is drawn here, and the picture is made from what was drawn.
+        compose.runOnUiThread {
+            val view = compose.activity.window.decorView
+            val node = android.graphics.RenderNode("draw").apply { setPosition(0, 0, view.width, view.height) }
+            view.draw(node.beginRecording())
+            node.endRecording()
+        }
+        tapTag("share_picture")
+        val picture = java.io.File(compose.activity.cacheDir, "team-list.png")
+        compose.waitUntil(20000) { shadowOf(compose.activity.application).peekNextStartedActivity() != null }
+        startedIntent()
+        assertTrue(picture.length() > 0)
+        picture.copyTo(java.io.File("build/ui-check/15b-picture-file.png"), overwrite = true)
+        tap("Totals only")
+        capture("15c-share-totals")
+        tapTag("choice_Text")
+        await("players de chuke hain", substring = true)
+        tap("Who owes what")
+        await("*Baqi hain*", substring = true)
+        capture("15d-share-text")
+        tapTag("top_bar_back_button")
         await("Paid up")
         tapTag("nav_Matches")
         await("No matches yet.")
@@ -222,6 +283,7 @@ class AppFlowTest {
         capture("30-rules")
         tapTag("top_bar_back_button")
         await("Delete everything")
+        await("PayPal northside@example.com")
         tapTag("choice_Dark")
         capture("31-settings-dark")
         tapTag("top_bar_back_button")
@@ -232,11 +294,14 @@ class AppFlowTest {
         compose.waitUntil(20000) { owed() == before + 8000L }
         tapTag("settings_button")
         await("Delete everything")
+        val teamId = runBlocking { repository.getAllTeamsFlow().first().first().id }
+        assertTrue(runBlocking { preferences.payAccountFlow(teamId).first() } != null)
         tap("Delete everything")
         await("This cannot be undone", substring = true)
         capture("33-delete")
         tapTag("confirm_remove")
         await("Know who has paid", substring = true)
+        assertEquals("the payment account is deleted too", null, runBlocking { preferences.payAccountFlow(teamId).first() })
         runBlocking { preferences.setThemeMode("SYSTEM") }
     }
 
@@ -249,6 +314,8 @@ class AppFlowTest {
             expenses.flatMap { it.shares }, repository.getSettlementsFlow(team.id).first(), repository.getFinesForTeamFlow(team.id).first()
         ).sumOf { it.amountTeamShouldCollectMinorUnits }
     }
+
+    private fun startedIntent() = shadowOf(compose.activity.application).nextStartedActivity
 
     private fun await(text: String, substring: Boolean = false, gone: Boolean = false) {
         compose.waitUntil("\"$text\" ${if (gone) "gone" else "shown"}", 20000) {
