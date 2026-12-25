@@ -296,12 +296,49 @@ class AppFlowTest {
         await("Delete everything")
         val teamId = runBlocking { repository.getAllTeamsFlow().first().first().id }
         assertTrue(runBlocking { preferences.payAccountFlow(teamId).first() } != null)
+        val backup = java.io.File(compose.activity.filesDir, "flow-backup.zip")
+        tap("Back up")
+        pickFile(backup)
+        await("Last backup", substring = true)
+        assertTrue(backup.length() > 0)
+        val owedAtBackup = owed()
+        capture("32a-settings-backup")
         tap("Delete everything")
         await("This cannot be undone", substring = true)
         capture("33-delete")
         tapTag("confirm_remove")
         await("Know who has paid", substring = true)
         assertEquals("the payment account is deleted too", null, runBlocking { preferences.payAccountFlow(teamId).first() })
+        capture("34-welcome-restore")
+        tap("Restore a backup")
+        pickFile(backup)
+        await("Restore this backup?")
+        capture("35-restore")
+        tap("Restore", exact = true)
+        await("Still to pay")
+        assertEquals(owedAtBackup, owed())
+        assertTrue(runBlocking { preferences.payAccountFlow(teamId).first() } != null)
+
+        tapTag("mark_paid_Evan Price")
+        compose.waitUntil(20000) { owed() < owedAtBackup }
+        val owedLater = owed()
+        tapTag("settings_button")
+        await("Restore a backup")
+        tap("Restore a backup")
+        pickFile(backup)
+        await("Replace everything?")
+        capture("36-replace")
+        tapTag("confirm_remove")
+        compose.waitUntil(20000) { owed() == owedAtBackup }
+        await("Backup restored")
+        capture("37-restored")
+        tapTag("settings_button")
+        await("Go back to before the restore")
+        tap("Go back to before the restore")
+        await("Replace everything?")
+        tapTag("confirm_remove")
+        compose.waitUntil(20000) { owed() == owedLater }
+        backup.delete()
         runBlocking { preferences.setThemeMode("SYSTEM") }
     }
 
@@ -313,6 +350,18 @@ class AppFlowTest {
             repository.getAllPlayersFlow(team.id).first(), repository.getContributionsFlow(team.id).first(), expenses,
             expenses.flatMap { it.shares }, repository.getSettlementsFlow(team.id).first(), repository.getFinesForTeamFlow(team.id).first()
         ).sumOf { it.amountTeamShouldCollectMinorUnits }
+    }
+
+    /** Answers the system file picker that the last tap opened. */
+    private fun pickFile(file: java.io.File) {
+        val shadow = shadowOf(compose.activity)
+        compose.waitUntil(20000) { shadow.peekNextStartedActivityForResult() != null }
+        val request = shadow.nextStartedActivityForResult.intent
+        startedIntent()
+        compose.runOnUiThread {
+            shadow.receiveResult(request, android.app.Activity.RESULT_OK, android.content.Intent().setData(android.net.Uri.fromFile(file)))
+        }
+        compose.waitForIdle()
     }
 
     private fun startedIntent() = shadowOf(compose.activity.application).nextStartedActivity

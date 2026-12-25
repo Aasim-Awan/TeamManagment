@@ -18,10 +18,13 @@ object AppPrivacy {
         CSV exports, match details, payment reminders and the team list are shared only when you choose a receiving app. That app handles the shared content under its own privacy policy. Exports can contain player names and financial information; choose recipients carefully.
 
         Device backups
-        Android may back up and restore app data according to your device and account settings. Manage these backups through Android and your backup provider. CSV exports are reports, not full backups of teams, matches, settlements or split selections.
+        Android may back up and restore app data according to your device and account settings. Manage these backups through Android and your backup provider. CSV exports are reports, not backups.
+
+        Backup files you make
+        Back up in Settings saves all records and settings to one file in the place you choose, such as this phone or your cloud storage. The file has no password. It holds player names, phone numbers, money records and the payment account you entered, so keep it private. TeamFund does not upload it. Before a restore, TeamFund keeps one copy of the current records on this phone until the next restore or Delete everything.
 
         Retention and deletion
-        Records remain locally until you delete them or use Settings → Delete everything. Deactivating a player keeps their financial history. Delete everything removes this app's local teams and records, but does not delete files already exported, shared copies or device backups. Manage those copies separately in their receiving apps and backup settings.
+        Records remain locally until you delete them or use Settings → Delete everything. Deactivating a player keeps their financial history. Delete everything removes this app's local teams and records, but does not delete backup files or files already exported, shared copies or device backups. Manage those copies separately in their receiving apps and backup settings.
 
         Payments
         TeamFund records payments for bookkeeping. It does not transfer money. You can enter the account number and name where players should pay you. They stay on your device and appear only in messages and pictures you choose to share. TeamFund never asks for a PIN, password or card details.

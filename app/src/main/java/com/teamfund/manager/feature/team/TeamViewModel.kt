@@ -7,6 +7,9 @@ import com.teamfund.manager.core.common.SaveGuard
 import com.teamfund.manager.core.datastore.UserPreferencesRepository
 import com.teamfund.manager.core.util.MessageLanguage
 import com.teamfund.manager.core.util.PayAccount
+import com.teamfund.manager.data.backup.BackupException
+import com.teamfund.manager.data.backup.BackupInfo
+import com.teamfund.manager.data.backup.BackupManager
 import com.teamfund.manager.domain.model.Contribution
 import com.teamfund.manager.domain.model.CricketRole
 import com.teamfund.manager.domain.model.DuePeriod
@@ -30,11 +33,14 @@ import com.teamfund.manager.domain.usecase.CalculateExpenseSharesUseCase
 import com.teamfund.manager.domain.usecase.CalculatePlayerBalancesUseCase
 import com.teamfund.manager.domain.usecase.CalculateTeamBalanceUseCase
 import com.teamfund.manager.domain.usecase.ImportCsvUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -44,6 +50,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -57,7 +65,8 @@ data class ShareSettings(val account: PayAccount?, val language: MessageLanguage
 @OptIn(ExperimentalCoroutinesApi::class)
 class TeamViewModel(
     private val repository: TeamFundRepository,
-    private val preferences: UserPreferencesRepository
+    private val preferences: UserPreferencesRepository,
+    private val backups: BackupManager
 ) : ViewModel() {
 
     private val calculateBalances = CalculatePlayerBalancesUseCase()
@@ -430,20 +439,88 @@ class TeamViewModel(
         }
     }
 
+    // ---- Backup ----
+
+    val lastBackup: Flow<Long?> = preferences.lastBackupFlow
+
+    /** A checked file waiting for the user to confirm; restoring replaces everything. */
+    private val _openedBackup = MutableStateFlow<BackupInfo?>(null)
+    val openedBackup: StateFlow<BackupInfo?> = _openedBackup.asStateFlow()
+
+    /** [output] opens the place the user chose. */
+    fun backUp(output: () -> OutputStream?) {
+        saveGuard.launch(viewModelScope) {
+            try {
+                val now = System.currentTimeMillis()
+                backups.writeTo(now, output)
+                preferences.setLastBackup(now)
+                say("Backup saved")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                say("The backup was not saved. Try another place.")
+            }
+        }
+    }
+
+    fun openBackup(input: () -> InputStream?) {
+        saveGuard.launch(viewModelScope) {
+            try {
+                _openedBackup.value = backups.open(input)
+            } catch (e: BackupException) {
+                say(e.message)
+            }
+        }
+    }
+
+    /** The records from before the last restore, or null when there are none. */
+    fun openBeforeRestore() = openBackup { backups.beforeRestore.inputStream() }
+
+    fun hasBeforeRestore(): Boolean = backups.beforeRestore.exists()
+
+    fun closeBackup() {
+        _openedBackup.value = null
+        backups.close()
+    }
+
+    fun restoreBackup(onDone: () -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            _openedBackup.value = null
+            try {
+                backups.restoreOpened()
+                val undo: suspend () -> Unit = {
+                    try {
+                        backups.open { backups.beforeRestore.inputStream() }
+                        backups.restoreOpened()
+                    } catch (e: BackupException) {
+                        say(e.message)
+                    }
+                }
+                say("Backup restored", undo.takeIf { hasBeforeRestore() })
+                onDone()
+            } catch (e: BackupException) {
+                say(e.message)
+            }
+        }
+    }
+
     fun deleteEverything(onDone: () -> Unit) {
         saveGuard.launch(viewModelScope) {
             repository.clearAllData()
             preferences.clearActiveTeamId()
             preferences.clearPayAccounts()
+            preferences.clearLastBackup()
+            backups.beforeRestore.delete()
             onDone()
         }
     }
 
     class Factory(
         private val repository: TeamFundRepository,
-        private val preferences: UserPreferencesRepository
+        private val preferences: UserPreferencesRepository,
+        private val backups: BackupManager
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T = TeamViewModel(repository, preferences) as T
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = TeamViewModel(repository, preferences, backups) as T
     }
 }

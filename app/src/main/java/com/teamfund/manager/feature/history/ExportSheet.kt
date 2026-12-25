@@ -39,7 +39,7 @@ fun ExportSheet(state: TeamState, onDismiss: () -> Unit) {
             RuledRow("Money paid up front", "Can be imported again", { share("contributions", CsvExporter.exportContributions(state.contributions, players)) }, 72.dp) { Chevron() }
             RuledRow("Expenses", "Can be imported again", { share("expenses", CsvExporter.exportExpenses(state.expenses, players)) }, 72.dp) { Chevron() }
         }
-        Muted("A CSV is a report, not a full backup. Matches and who shared each cost are not in the files you can import.")
+        Muted("A CSV is a report. To keep everything, use Back up in Settings.")
     }
 }
 

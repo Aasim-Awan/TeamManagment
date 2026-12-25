@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
             val teamViewModel: TeamViewModel = viewModel(
-                factory = TeamViewModel.Factory(container.repository, container.userPreferencesRepository)
+                factory = TeamViewModel.Factory(container.repository, container.userPreferencesRepository, container.backupManager)
             )
             val state by teamViewModel.state.collectAsStateWithLifecycle()
             val navController = rememberNavController()

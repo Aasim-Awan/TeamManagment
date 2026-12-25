@@ -81,6 +81,13 @@ fun SettingsScreen(
         if (uri != null) viewModel.importCsv(read(uri), expenses = true)
     }
 
+    val lastBackup by viewModel.lastBackup.collectAsStateWithLifecycle(null)
+    val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) viewModel.backUp { context.contentResolver.openOutputStream(uri, "wt") }
+    }
+    val pickBackup = rememberBackupPicker(viewModel)
+
     AppScreen("Settings", onBack = onBack) {
         Section(team.name) {
             RuledRow("Where players pay you", sharing?.account?.line ?: "Not set up", onPayTo) { Chevron() }
@@ -100,6 +107,13 @@ fun SettingsScreen(
             { it == theme }, viewModel::setThemeMode, label = "Theme"
         )
         Section("Your data") {
+            RuledRow("Back up", lastBackup?.let { "Last backup ${DateTimeUtils.formatDate(it).replaceFirstChar(Char::lowercase)}" } ?: "Save everything to one file", {
+                if (!isSaving) saveBackup.launch("TeamFund-backup-${java.time.LocalDate.now()}.zip")
+            }) { Chevron() }
+            RuledRow("Restore a backup", "Replaces everything on this phone", pickBackup) { Chevron() }
+            if (viewModel.hasBeforeRestore()) {
+                RuledRow("Go back to before the restore", "The records you had here", viewModel::openBeforeRestore) { Chevron() }
+            }
             RuledRow("Export", "CSV files", { sheet = "export" }) { Chevron() }
             RuledRow("Import", "From a TeamFund CSV", { sheet = "import" }) { Chevron() }
             RuledRow("Delete everything", onClick = { sheet = "delete" }, titleColor = MaterialTheme.colorScheme.error) { Chevron() }
@@ -125,6 +139,7 @@ fun SettingsScreen(
         MutedSmall("Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
     }
 
+    RestoreSheet(viewModel, hasRecords = true, onRestored = onDeleted)
     when (sheet) {
         "currency" -> PickSheet(
             "Currency", Currencies.choices(team.currencyCode), team.currencyCode, viewModel::setCurrency, close,
@@ -146,7 +161,7 @@ fun SettingsScreen(
         }
         "delete" -> RemoveSheet(
             "Delete everything?",
-            "This deletes ${if (state.teams.size == 1) "your team" else "all ${state.teams.size} teams"}, with every player, match and money record on this phone. Files you exported stay. This cannot be undone.",
+            "This deletes ${if (state.teams.size == 1) "your team" else "all ${state.teams.size} teams"}, with every player, match and money record on this phone. Files you exported or backed up stay. This cannot be undone.",
             "Delete everything",
             onRemove = { close(); viewModel.deleteEverything(onDeleted) },
             onDismiss = close

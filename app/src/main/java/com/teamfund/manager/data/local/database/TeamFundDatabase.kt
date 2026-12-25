@@ -159,6 +159,13 @@ abstract class TeamFundDatabase : RoomDatabase() {
     abstract fun dueScheduleDao(): DueScheduleDao
 
     companion object {
+        /** A second database in one file at [path], for backups. Older files are upgraded, unknown ones refused. */
+        fun open(context: Context, path: String): TeamFundDatabase =
+            Room.databaseBuilder(context.applicationContext, TeamFundDatabase::class.java, path)
+                .addMigrations(*TeamFundMigrations.ALL)
+                .setJournalMode(JournalMode.TRUNCATE)
+                .build()
+
         @Volatile
         private var INSTANCE: TeamFundDatabase? = null
 

@@ -62,7 +62,7 @@ fun TeamScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     if (state.isLoading) return LoadingScreen()
-    val team = state.team ?: return WelcomeScreen(onNewTeam)
+    val team = state.team ?: return WelcomeScreen(viewModel, onNewTeam)
     var showTeams by rememberSaveable { mutableStateOf(false) }
 
     val active = state.summaries.filter { it.player.isActive }

@@ -27,15 +27,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.teamfund.manager.R
 import com.teamfund.manager.core.designsystem.AppButton
+import com.teamfund.manager.core.designsystem.ButtonKind
 import com.teamfund.manager.core.designsystem.Muted
 import com.teamfund.manager.core.designsystem.OnBoard
 import com.teamfund.manager.core.designsystem.Pegs
 import com.teamfund.manager.core.designsystem.RuledRow
 import com.teamfund.manager.core.designsystem.board
+import com.teamfund.manager.feature.settings.RestoreSheet
+import com.teamfund.manager.feature.settings.rememberBackupPicker
 
 /** Shown in place of the Team tab until there is a team. */
 @Composable
-fun WelcomeScreen(onStart: () -> Unit) {
+fun WelcomeScreen(viewModel: TeamViewModel, onStart: () -> Unit) {
+    val pickBackup = rememberBackupPicker(viewModel)
+    RestoreSheet(viewModel, hasRecords = false, onRestored = {})
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Column(
@@ -65,6 +70,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Muted("No account needed. Your records stay on this phone and in its own backup.")
             AppButton("Set up my team", onStart, Modifier.fillMaxWidth().testTag("welcome_start"))
+            AppButton("Restore a backup", pickBackup, kind = ButtonKind.LINE)
         }
     }
 }

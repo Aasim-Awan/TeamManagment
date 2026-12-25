@@ -22,9 +22,13 @@ You may choose to export financial reports as CSV, share match details, send pay
 
 If Android backup is turned on for your device and account, Android may back up and restore the app's team database and app settings (such as theme and active team), and copy them during a device transfer. Temporary CSV files prepared for sharing are not backed up. Backup processing and retention are controlled by Android and your backup provider; manage them in your device settings.
 
+## Backup files you make
+
+Back up in Settings saves all records and settings to one file in the place you choose, such as your phone or cloud storage. The file has no password. It holds player names, phone numbers, financial records and the payment account you entered, so keep it private. The app does not upload it; if you choose a cloud storage app, that provider handles the file. Before a restore, the app keeps one copy of the current records on your device until the next restore or Delete everything.
+
 ## Retention and deletion
 
-Local records remain until you remove them or use Settings → Delete everything. Deactivating a player preserves their existing financial history. Delete everything removes the app's local teams, players, matches and financial records. It does not remove previously exported files, copies shared with others or device backups; delete or manage those copies through the relevant apps and backup settings. Uninstalling the app generally removes local app storage, but backup restoration may bring back backed-up records.
+Local records remain until you remove them or use Settings → Delete everything. Deactivating a player preserves their existing financial history. Delete everything removes the app's local teams, players, matches and financial records. It does not remove backup files, previously exported files, copies shared with others or device backups; delete or manage those copies through the relevant apps and backup settings. Uninstalling the app generally removes local app storage, but backup restoration may bring back backed-up records.
 
 ## Permissions and external services
 
