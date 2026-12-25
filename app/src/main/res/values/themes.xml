@@ -3,7 +3,7 @@
     <!--
         Window theme only; the UI is drawn by Compose (TeamFundTheme).
         windowBackground is the launch screen; MainActivity replaces it with the plain app background.
-        On Android 12+ the system splash screen uses its colour with the launcher icon.
+        On Android 12+ the system splash screen is used instead; see values-v31 and values-night-v31.
     -->
     <style name="Theme.MyApplication" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/launch_background</item>

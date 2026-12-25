@@ -2,7 +2,7 @@ package com.teamfund.manager.core.util
 
 enum class MessageLanguage(val label: String) { ENGLISH("English"), ROMAN_URDU("Roman Urdu") }
 
-/** Where players send money. TeamFund only writes it in messages. */
+/** Where players send money. SquadTally only writes it in messages. */
 data class PayAccount(val service: String, val number: String, val holder: String) {
     val line: String get() = "$service $number"
 

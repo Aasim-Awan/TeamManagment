@@ -1,50 +1,47 @@
-# TeamFund Manager
+# SquadTally
 
-A comprehensive Android application for managing team funds, expenses, contributions, and match records. Perfect for sports teams, social clubs, or any group that manages collective finances.
+An Android app for the person who keeps the money of a cricket team or any weekend team. It shows what is in the fund, who has paid and who still owes.
 
-## Key Features
+Everything stays on the phone. There is no account, no server and no internet permission.
 
-- **Team Management**: Create and manage multiple teams with custom logos and sports types.
-- **Player Roster**: Maintain an active list of players with roles and financial summaries.
-- **Match Tracking**: Record match details, opponents, results, and associated expenses.
-- **Expense Logging**: Track team expenses with category-wise breakdown and split-cost support.
-- **Contribution Management**: Record player contributions and subscriptions to the team fund.
-- **Settlement Tracking**: Manage payments between players and the team fund.
-- **Financial Reports**: Get insights into team balance, player debts, and expense distribution.
-- **CSV Export**: Export contributions and expenses to CSV for external record-keeping.
+The app was called TeamFund before its first release. The application ID is `com.sainnovation.squadtally`; the code still uses the package `com.teamfund.manager`.
 
-## Tech Stack
+## What it does
 
-- **Kotlin**: Primary programming language.
-- **Jetpack Compose**: Modern UI toolkit for building native Android interfaces.
-- **Room Database**: For local data persistence and offline support.
-- **DataStore**: For lightweight user preferences.
-- **Flow & Coroutines**: For asynchronous programming and reactive UI updates.
-- **Material 3**: Latest Android design system.
+- **Team:** fund balance, amount to collect, and one tap to mark a player as paid, with Undo.
+- **Costs:** split a cost between everyone or some players, paid from the fund or by a player.
+- **Charges:** monthly dues, match fees and fines. Players can pay a part.
+- **Messages:** a ready-written reminder in English or Roman Urdu, and a team list as a picture or text. The user sends them from their own messaging app.
+- **Matches:** fixtures, results, who played, player stats and match costs, by season.
+- **History:** every entry with filters, and totals by category.
+- **Your data:** back up everything to one file and restore it; CSV export and import.
+- Several teams, kit list, currencies, light and dark themes.
 
-## Getting Started
+## Built with
 
-### Prerequisites
+Kotlin, Jetpack Compose (Material 3), Room, DataStore, Navigation Compose, coroutines and Flow. Android 7 (API 24) or newer; targets API 36.
 
-- [Android Studio Ladybug](https://developer.android.com/studio) or newer.
-- Android SDK 24 (Nougat) or higher.
+## Run it
 
-### Installation
+1. Open the folder in Android Studio and let Gradle sync. Gradle must run on JDK 17; set `org.gradle.java.home` in `~/.gradle/gradle.properties` if needed.
+2. Run the `app` configuration on an emulator or phone.
 
-1. Clone or download the repository.
-2. Open the project in Android Studio.
-3. Sync project with Gradle files.
-4. Run the app on an emulator or a physical device.
+Unit tests, including a walk through the real screens:
 
-## Package Information
+```bash
+./gradlew :app:testDebugUnitTest
+```
 
-- **Package Name**: `com.teamfund.manager`
-- **Application ID**: `com.teamfund.manager`
+## Where things are
 
-## Exporting Data
-
-You can export financial data to CSV format from the **Reports** screen. Look for the "Export" icons in the Contributions and Expenses sections.
-
-## License
-
-This project is licensed under the Apache License 2.0.
+| Path | What |
+|---|---|
+| `app/src/main/java/com/teamfund/manager/feature` | Screens and view models |
+| `app/src/main/java/com/teamfund/manager/domain` | Models and money calculations |
+| `app/src/main/java/com/teamfund/manager/data` | Room database, repository, backup |
+| `docs/PAYMENT_RULES.md` | How money is counted. Change this before the code |
+| `docs/PRIVACY_POLICY.md` | Privacy policy text |
+| `docs/RELEASE.md` | How to build and test a release |
+| `store-assets/` | Play Store images, listing text and upload steps |
+| `web/` | Website: home, privacy, terms, delete your data. See `docs/WEBSITE.md` |
+| `PROJECT_MEMORY.md` | Current state, decisions and change log |

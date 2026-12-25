@@ -6,6 +6,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.teamfund.manager.MainActivity
 import com.teamfund.manager.TeamFundApplication
+import com.teamfund.manager.core.util.MessageLanguage
+import com.teamfund.manager.core.util.PayAccount
 import com.teamfund.manager.domain.model.*
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -20,7 +22,7 @@ import java.time.ZoneId
 
 /** Real application screens, isolated Robolectric storage and fictional records only. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w360dp-h640dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "w390dp-h780dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StoreScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
@@ -28,6 +30,8 @@ class StoreScreenshotTest {
     @Test fun captureStoreScreens() {
         val container = (compose.activity.application as TeamFundApplication).appContainer
         val repository = container.repository
+        val preferences = container.userPreferencesRepository
+        val day = 86_400_000L
         // Dates are relative to today so History shows real figures.
         val today = LocalDate.now()
         val date = maxOf(today.withDayOfMonth(1), today.minusDays(1)).atTime(16, 30)
@@ -35,73 +39,94 @@ class StoreScreenshotTest {
         runBlocking {
             // The database is shared by every test class in this process.
             repository.clearAllData()
+            preferences.clearPayAccounts()
+            preferences.setMessageLanguage(MessageLanguage.ENGLISH)
+            preferences.setThemeMode("LIGHT")
             val teamId = repository.createTeam(Team(name = "Northside Cricket", currencyCode = "USD"))
-            container.userPreferencesRepository.setActiveTeamId(teamId)
-            container.userPreferencesRepository.setThemeMode("LIGHT")
-            val players = listOf("Alex Morgan", "Sam Patel", "Jordan Lee", "Taylor Brooks", "Casey Ellis", "Riley Khan")
+            preferences.setActiveTeamId(teamId)
+            preferences.setPayAccount(teamId, PayAccount("Bank", "0000 1234 5678", "Alex Morgan"))
+            val players = listOf("Alex Morgan", "Sam Patel", "Jordan Lee", "Taylor Brooks", "Casey Ellis", "Riley Khan", "Jamie Fox", "Drew Shah")
                 .mapIndexed { index, name ->
                     repository.addPlayer(Player(teamId = teamId, name = name,
+                        // From the range Ofcom keeps for fiction.
+                        phoneNumber = "+44 7700 90010$index",
                         role = if (index == 0) PlayerRole.CAPTAIN else PlayerRole.PLAYER))
                 }
-            players.forEach { playerId ->
-                repository.addContribution(Contribution(teamId = teamId, playerId = playerId,
-                    amountMinorUnits = 8000, date = date - 864000000, purpose = ContributionPurpose.GENERAL))
-            }
             fun equal(ids: List<Long>, each: Long) = ids.map { ExpenseShare(playerId = it, shareAmountMinorUnits = each) }
-            repository.saveExpenseWithShares(Expense(teamId = teamId, title = "Season ground booking",
-                category = ExpenseCategory.GROUND, amountMinorUnits = 30000, date = date - 604800000), equal(players, 8000))
-            repository.saveExpenseWithShares(Expense(teamId = teamId, title = "Van to Valley United",
-                category = ExpenseCategory.TRANSPORT, amountMinorUnits = 6000, date = date), equal(players.take(4), 1500))
-            repository.saveExpenseWithShares(Expense(teamId = teamId, title = "Match balls",
-                category = ExpenseCategory.BALL, amountMinorUnits = 3600, paidByPlayerId = players[4], date = date), equal(players, 600))
-            players.take(2).forEach {
-                repository.addFine(Fine(teamId = teamId, playerId = it, amountMinorUnits = 500, reason = FineReason.LATE, date = date))
-            }
             val seasonId = repository.saveSeason(Season(teamId = teamId, name = "Summer League ${today.year}", startDate = date))
             repository.setActiveSeason(teamId, seasonId)
             repository.saveDueSchedule(DueSchedule(teamId = teamId, name = "Monthly subscription", amountMinorUnits = 2500,
                 nextDueDate = today.plusMonths(1).withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()))
-            repository.saveMatch(Match(teamId = teamId, seasonId = seasonId, opponentName = "Riverside XI", venue = "Northside Sports Ground", date = date + 172800000))
-            repository.saveMatch(Match(teamId = teamId, seasonId = seasonId, opponentName = "City Strikers", venue = "Central Park", date = date + 604800000))
-            repository.saveMatch(Match(teamId = teamId, seasonId = seasonId, opponentName = "Valley United", date = date - 604800000,
-                result = MatchResult.WON, teamScore = "168/5", opponentScore = "142/8", overs = "20"))
+            // Everyone has paid the month and the ground, so the fund has money in it.
+            players.forEach {
+                repository.addFine(Fine(teamId = teamId, playerId = it, amountMinorUnits = 2500, reason = FineReason.DUES, date = date - 9 * day))
+                repository.addContribution(Contribution(teamId = teamId, playerId = it, amountMinorUnits = 8500, date = date - 6 * day, purpose = ContributionPurpose.GENERAL))
+            }
+            repository.saveExpenseWithShares(Expense(teamId = teamId, title = "Season ground booking",
+                category = ExpenseCategory.GROUND, amountMinorUnits = 48000, date = date - 8 * day), equal(players, 6000))
+            val matchId = repository.saveMatchWithRoster(
+                Match(teamId = teamId, seasonId = seasonId, opponentName = "Valley United", venue = "Central Park", date = date,
+                    result = MatchResult.WON, teamScore = "168/5", opponentScore = "142/8", overs = "20"),
+                players.map { MatchPlayer(matchId = 0, playerId = it) })
+            repository.saveExpenseWithShares(Expense(teamId = teamId, matchId = matchId, title = "Van to Valley United",
+                category = ExpenseCategory.TRANSPORT, amountMinorUnits = 6000, date = date), equal(players.take(4), 1500))
+            repository.saveExpenseWithShares(Expense(teamId = teamId, matchId = matchId, title = "Match balls",
+                category = ExpenseCategory.BALL, amountMinorUnits = 4000, date = date), equal(players.take(5), 800))
+            repository.addFine(Fine(teamId = teamId, playerId = players[1], amountMinorUnits = 500, reason = FineReason.LATE, date = date))
         }
         awaitText("Still to pay")
-        capture("01-home")
+        capture("01-team")
+
         compose.onAllNodesWithText("Sam Patel").onFirst().performClick()
         awaitText("What for")
-        capture("02-players")
-        compose.onAllNodesWithText("Other amount").onFirst().performClick()
-        awaitText("Sam Patel paid")
-        compose.onNodeWithTag("payment_amount").performTextInput("20")
-        capture("08-settlements")
+        capture("05-player")
+        clickText("Remind")
+        awaitText("Open the chat")
+        capture("02-remind")
         back()
         awaitText("What for")
         back()
         awaitText("Paid up")
+
+        clickText("Share list")
+        awaitText("Share picture")
+        capture("04-share")
+        back()
+        awaitText("Paid up")
+
         click("nav_Matches")
-        awaitText("Coming up")
-        capture("03-matches")
+        awaitText("Played")
+        compose.onAllNodesWithText("Valley United").onFirst().performClick()
+        awaitText("Share result")
+        capture("06-match")
+        back()
+        awaitText("Played")
         click("nav_History")
         awaitText("Entries")
-        capture("07-all-expenses")
         click("choice_Totals")
         awaitText("Where it went")
-        capture("04-reports")
+        capture("07-totals")
+
         click("nav_Team")
         awaitText("Paid up")
         click("nav_Add")
         awaitText("What happened?")
-        compose.onNodeWithText("We spent money").performSemanticsAction(SemanticsActions.OnClick)
+        clickText("We spent money")
         awaitText("Enter the amount.")
-        compose.onNodeWithTag("expense_amount").performTextInput("90")
-        capture("05-add-expense")
+        compose.onNodeWithTag("expense_amount").performTextInput("120")
+        awaitText("8 players are charged", substring = true)
+        capture("03-split")
         back()
         awaitText("Paid up")
+
+        runBlocking { preferences.setThemeMode("DARK") }
         click("settings_button")
         awaitText("Your data")
-        capture("06-settings")
+        compose.onNodeWithText("Restore a backup").performScrollTo()
+        capture("08-backup")
     }
+
+    private fun clickText(text: String) = compose.onAllNodesWithText(text).onFirst().performSemanticsAction(SemanticsActions.OnClick)
 
     private fun click(tag: String) = compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick)
 

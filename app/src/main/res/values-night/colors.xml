@@ -2,4 +2,6 @@
 <resources>
     <!-- Window and launch (splash) background. Matches the Compose dark theme background. -->
     <color name="app_background">#FF181C16</color>
+    <!-- Circle behind the mark on the Android 12+ splash screen. -->
+    <color name="splash_circle">#FF0D100B</color>
 </resources>

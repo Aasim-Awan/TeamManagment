@@ -108,14 +108,14 @@ fun SettingsScreen(
         )
         Section("Your data") {
             RuledRow("Back up", lastBackup?.let { "Last backup ${DateTimeUtils.formatDate(it).replaceFirstChar(Char::lowercase)}" } ?: "Save everything to one file", {
-                if (!isSaving) saveBackup.launch("TeamFund-backup-${java.time.LocalDate.now()}.zip")
+                if (!isSaving) saveBackup.launch("SquadTally-backup-${java.time.LocalDate.now()}.zip")
             }) { Chevron() }
             RuledRow("Restore a backup", "Replaces everything on this phone", pickBackup) { Chevron() }
             if (viewModel.hasBeforeRestore()) {
                 RuledRow("Go back to before the restore", "The records you had here", viewModel::openBeforeRestore) { Chevron() }
             }
             RuledRow("Export", "CSV files", { sheet = "export" }) { Chevron() }
-            RuledRow("Import", "From a TeamFund CSV", { sheet = "import" }) { Chevron() }
+            RuledRow("Import", "From a SquadTally CSV", { sheet = "import" }) { Chevron() }
             RuledRow("Delete everything", onClick = { sheet = "delete" }, titleColor = MaterialTheme.colorScheme.error) { Chevron() }
         }
         Section("About") {
@@ -123,17 +123,17 @@ fun SettingsScreen(
             if (BuildConfig.SUPPORT_EMAIL.isNotBlank()) {
                 RuledRow("Support", BuildConfig.SUPPORT_EMAIL, {
                     open(context, Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${BuildConfig.SUPPORT_EMAIL}")).apply {
-                        putExtra(Intent.EXTRA_SUBJECT, "TeamFund Manager ${BuildConfig.VERSION_NAME} support")
+                        putExtra(Intent.EXTRA_SUBJECT, "SquadTally ${BuildConfig.VERSION_NAME} support")
                     })
                 }) { Chevron() }
             }
             RuledRow("Privacy", onClick = { sheet = "privacy" }) { Chevron() }
-            RuledRow("Share TeamFund", onClick = {
+            RuledRow("Share SquadTally", onClick = {
                 val link = if (BuildConfig.PUBLIC_APP_URL.startsWith("https://")) "\n${BuildConfig.PUBLIC_APP_URL}" else ""
                 open(context, Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "TeamFund keeps track of who has paid the team and who still owes. It works offline.$link")
-                }, "Share TeamFund"))
+                    putExtra(Intent.EXTRA_TEXT, "SquadTally keeps track of who has paid the team and who still owes. It works offline.$link")
+                }, "Share SquadTally"))
             }) { Chevron() }
         }
         MutedSmall("Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
@@ -151,7 +151,7 @@ fun SettingsScreen(
                 RuledRow("Money paid up front", onClick = { close(); importPayments.launch("text/*") }) { Chevron() }
                 RuledRow("Expenses", onClick = { close(); importExpenses.launch("text/*") }) { Chevron() }
             }
-            Muted("Use a file exported from TeamFund. Imported expenses are not shared between players.")
+            Muted("Use a file exported from SquadTally. Imported expenses are not shared between players.")
         }
         "privacy" -> AppSheet("Privacy", close) {
             Text(AppPrivacy.disclosure, style = MaterialTheme.typography.bodyMedium)

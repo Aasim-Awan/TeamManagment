@@ -1,56 +1,56 @@
 {
-  "generatedFrom": "Real app Compose screenshots; isolated fictional Northside Cricket records",
+  "generatedFrom": "Real app screens with fictional Northside Cricket records",
   "icon": "play-icon-512.png",
   "featureGraphic": "feature-graphic-1024x500.png",
+  "featureAlt": "SquadTally with the words Who has paid, who still owes, and the team screen.",
   "screenshots": [
     {
-      "file": "screenshots/01-home.png",
+      "file": "screenshots/01-team.png",
       "width": 1080,
       "height": 1920,
-      "alt": "Team dashboard showing the available fund, money in, spending this month and quick actions."
+      "alt": "Team screen with $100 in the fund, $105 to collect, and five players who still owe, each with a Mark paid button."
     },
     {
-      "file": "screenshots/02-players.png",
+      "file": "screenshots/02-remind.png",
       "width": 1080,
       "height": 1920,
-      "alt": "Player roster with search, roles, contributions and outstanding expense shares."
+      "alt": "Reminder for one player listing each charge, the total and where to pay, with a button to open the chat."
     },
     {
-      "file": "screenshots/03-matches.png",
+      "file": "screenshots/03-split.png",
       "width": 1080,
       "height": 1920,
-      "alt": "Match list showing upcoming fixtures, venues and a recorded match result."
+      "alt": "Cost form with $120 for the ground, shared by everyone. Eight players are charged $15 each."
     },
     {
-      "file": "screenshots/04-reports.png",
+      "file": "screenshots/04-share.png",
       "width": 1080,
       "height": 1920,
-      "alt": "Financial report showing fund balance, contributions, expense totals and category breakdown."
+      "alt": "Picture to share showing the fund, what each player owes and who is paid up."
     },
     {
-      "file": "screenshots/05-add-expense.png",
+      "file": "screenshots/05-player.png",
       "width": 1080,
       "height": 1920,
-      "alt": "Expense form with title, amount, date, category and payer fields."
+      "alt": "Player screen with $28 to pay, the three charges behind it and an earlier payment."
     },
     {
-      "file": "screenshots/06-settings.png",
+      "file": "screenshots/06-match.png",
       "width": 1080,
       "height": 1920,
-      "alt": "Settings screen with team switcher, currency, seasons, monthly dues, theme and data options."
+      "alt": "Match result, 168/5 to 142/8, with the money to collect and the costs of that match."
     },
     {
-      "file": "screenshots/07-all-expenses.png",
+      "file": "screenshots/07-totals.png",
       "width": 1080,
       "height": 1920,
-      "alt": "All expenses timeline grouped by month and day with total spent, fund and player payments, and filters."
+      "alt": "Totals for money in, money out and the fund, with spending by category."
     },
     {
-      "file": "screenshots/08-settlements.png",
+      "file": "screenshots/08-backup.png",
       "width": 1080,
       "height": 1920,
-      "alt": "Settlement screen showing player dues and controls to record payments."
+      "alt": "Settings in the dark theme with dues, season, kit, message language, back up and restore."
     }
-  ],
-  "featureAlt": "TeamFund Manager with a team dashboard and the message Your team. One clear view."
+  ]
 }

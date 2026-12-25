@@ -1,5 +1,6 @@
 package com.teamfund.manager.feature.matches
 
+import com.teamfund.manager.core.util.AppLog
 import com.teamfund.manager.core.common.SaveGuard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -256,6 +257,7 @@ class MatchesViewModel(
                 )
             }
 
+            AppLog.i("Match saved: ${savedMatch.result}")
             onSuccess(savedId)
         }
     }
@@ -311,6 +313,7 @@ class MatchesViewModel(
     fun deleteMatch(matchId: Long, onSuccess: () -> Unit) {
         viewModelScope.launch {
             repository.deleteMatch(matchId)
+            AppLog.i("Match removed")
             onSuccess()
         }
     }

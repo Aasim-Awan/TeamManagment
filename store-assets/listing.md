@@ -1,59 +1,65 @@
-# TeamFund Manager — English store listing
+# SquadTally: English store listing
 
-App name: TeamFund Manager
+App name: SquadTally: Team Money Tracker
 
-Short description (77 characters):
+Short description:
 
-Manage your sports team's players, fixtures, expenses and contributions offline
+Know who has paid, who still owes and where your team's money went.
 
 ## Full description
 
-Spend less time on team administration. TeamFund Manager brings your player roster, fixtures and shared costs together in one clear view.
+You paid for the ground. Now eleven people owe you money, and half of them say they already paid.
 
-YOUR TEAM AT A GLANCE
-See the available team fund, money received, this month's spending and pending dues. Switch between your teams without mixing their records.
+SquadTally keeps the money side of a cricket team, or any weekend team, in one place. Open it and you see what is in the fund, how much is still to come in, and who has to pay it.
 
-PLAYERS AND BALANCES
-Maintain a player roster with roles and optional phone numbers. Search by name or role, review player balances and preserve financial history when a player becomes inactive.
+SPLIT A COST
+Enter what you spent on the ground, balls, umpire or transport and choose who shares it. Each player is charged their part. If a player paid the bill, record that too.
 
-MATCHES AND RESULTS
-Schedule fixtures with dates, start times and venues. Record results and scores, link expenses to matches and share fixture details through your preferred messaging app.
+MARK IT PAID
+When money comes in, tap Mark paid. The fund updates at once, and you can undo a wrong tap. If someone pays only a part, enter that amount and the rest stays open.
 
-SHARED EXPENSES
-Record venue, equipment, travel and other team costs. Choose the payer, split costs equally or enter custom shares, and add a missing player while entering an expense.
+SEND A REMINDER
+SquadTally writes the message for you: what the player owes, what it is for and where to pay. It is in English or Roman Urdu. The message opens in your own messaging app, and you decide whether to send it.
 
-ALL EXPENSES IN ONE TIMELINE
-Every expense, contribution, settlement and charge, grouped by month and day. Filter by type, month or player, and see each player's share, what they paid and what is still unpaid.
+SHARE THE LIST
+Send the team one picture or text showing who is paid up and who still owes. If you don't want to show names, share only the totals.
 
-CONTRIBUTIONS AND SETTLEMENTS
-Record team contributions and settlements, including partial payments. Set monthly dues, charge match fees to the playing XI and record fines. Review unpaid shares and settlement history.
+MATCHES
+Plan matches with a date, time and ground. Afterwards, record the score, who played and what the match cost, then share the result.
 
-REPORTS YOU CAN USE
-Review financial summaries and category totals. Export CSV financial reports for your own records or share them with the people you choose. Import TeamFund CSV files; rows already recorded are skipped. CSV reports are not complete team backups.
+HISTORY AND TOTALS
+See every cost, charge and payment, newest first. Filter by player, type or month, and check how much went on the ground, balls and travel.
 
-LOCAL AND PRACTICAL
-Your team records are stored on your Android device. No online account is required. Choose light, dark or system appearance, your team's currency and seasons.
+ALSO INCLUDED
+- Monthly dues, fines and match fees
+- Seasons and player stats
+- A list of the team's kit
+- More than one team, each with its own records and currency
+- Light and dark themes
+- CSV export and import
 
-TeamFund Manager is a team administration and bookkeeping tool. It does not transfer money, process payments, provide bank accounts or offer online team synchronization. This version does not send reminders or notifications. Android backup behavior depends on your device and account settings.
+YOUR RECORDS
+There is no account to create. Records stay on your phone. You can save everything to one backup file and restore it on a new phone. The backup file has no password, so keep it private.
 
-Publisher: S&Ainnovation
+SquadTally is a record book. It does not hold, send or receive money, and it does not send messages by itself. Each phone keeps its own records; they are not shared live between phones.
+
 Support: sainnovation14@gmail.com
-Privacy policy: https://sites.google.com/view/teamfund-manager-privacy/home
 
-## Release notes — en-US
+## Release notes (en-US)
 
-First release of TeamFund Manager.
-Manage players, schedule matches, record shared expenses and contributions, track settlements, and export CSV financial reports.
-See every expense in one timeline, and this month's spending on the home screen.
-Includes seasons, monthly dues, light and dark appearance, team switching and player search.
+The first release of SquadTally.
+- Split team costs and see who still owes
+- Mark payments as paid, in full or in part
+- Send a ready-written reminder or share the team list
+- Plan matches and record results
+- Back up everything to one file
 
 ## Store metadata
 
 - Type: App
 - Suggested category: Sports (confirm in Play Console)
+- Publisher: S&Ainnovation
 - Support email: sainnovation14@gmail.com
-- Publisher display name: S&Ainnovation
-- Privacy URL: https://sites.google.com/view/teamfund-manager-privacy/home
-- Website: use the privacy URL only in the privacy-policy field; no product website is claimed.
-- No store URL is set until the listing is live.
-- Screenshots contain fictional Northside Cricket records, not customer information.
+- Privacy URL: https://squadtally.web.app/privacy (after the website is live, see `docs/WEBSITE.md`)
+- Never name or show the logo of another messaging or payment company in the listing or images.
+- Screenshots use the fictional team Northside Cricket. The phone numbers are from the range Ofcom keeps for fiction.

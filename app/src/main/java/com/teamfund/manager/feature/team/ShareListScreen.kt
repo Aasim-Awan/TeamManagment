@@ -1,5 +1,6 @@
 package com.teamfund.manager.feature.team
 
+import com.teamfund.manager.core.util.AppLog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -166,12 +167,13 @@ private fun TeamPicture(list: TeamList, withNames: Boolean, account: PayAccount?
                 }
             }
             Image(painterResource(R.drawable.ic_app_logo_foreground), contentDescription = null, modifier = Modifier.size(40.dp))
-            Text("TeamFund", style = MaterialTheme.typography.bodyMedium, color = OnBoardMuted)
+            Text("SquadTally", style = MaterialTheme.typography.bodyMedium, color = OnBoardMuted)
         }
     }
 }
 
 private suspend fun sharePicture(context: Context, bitmap: Bitmap) {
+    AppLog.i("Team list: share picture")
     val file = File(context.cacheDir, "team-list.png")
     withContext(Dispatchers.IO) { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)

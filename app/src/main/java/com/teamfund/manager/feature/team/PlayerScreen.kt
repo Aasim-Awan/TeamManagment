@@ -102,7 +102,7 @@ fun PlayerScreen(
         when {
             owed > 0L -> BigAmount(state.money(owed), "still to pay")
             teamOwes > 0L -> BigAmount(state.money(teamOwes), "we owe $first")
-            ahead > 0L -> BigAmount(state.money(ahead), "ahead. It comes off the next charge.", MaterialTheme.colorScheme.secondary)
+            ahead > 0L -> BigAmount(state.money(ahead), "paid extra. It comes off the next charge.", MaterialTheme.colorScheme.secondary)
             else -> BigAmount(state.money(0L), "to pay. All paid up.")
         }
 
@@ -184,7 +184,7 @@ private fun ChargeSheet(state: TeamState, player: Player, viewModel: TeamViewMod
                 when {
                     paidNow -> "The fund will go up by ${state.money(amount)}."
                     after < 0L -> "${player.firstName} will owe ${state.money(-after)}."
-                    else -> "Comes off the ${state.money(position)} ${player.firstName} is ahead."
+                    else -> "Comes off the ${state.money(position)} ${player.firstName} paid extra."
                 },
                 style = MaterialTheme.typography.bodyLarge
             )
@@ -244,13 +244,13 @@ private fun paymentEffect(state: TeamState, position: Long, amount: Long, toPlay
     return when {
         amount == 0L -> when {
             position < 0L -> "$first still has ${state.money(-position)} to pay."
-            position > 0L -> "$first is ${state.money(position)} ahead."
+            position > 0L -> "$first has paid ${state.money(position)} extra."
             else -> "$first is all paid up."
         }
         after < 0L -> if (toPlayer) "$first will owe ${state.money(-after)}." else "Leaves ${state.money(-after)} to pay."
         after == 0L -> "$first will be all paid up."
         !toPlayer && position < 0L -> "Clears the ${state.money(-position)}. The other ${state.money(after)} comes off the next charge."
-        else -> "$first will be ${state.money(after)} ahead."
+        else -> "$first will have paid ${state.money(after)} extra."
     }
 }
 

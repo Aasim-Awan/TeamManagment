@@ -1,10 +1,12 @@
 package com.teamfund.manager
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,8 +47,13 @@ import com.teamfund.manager.core.navigation.AppNavigation
 import com.teamfund.manager.core.navigation.Routes
 import com.teamfund.manager.core.navigation.TeamFundNavigationBar
 import com.teamfund.manager.core.navigation.topLevelRoutes
+import com.teamfund.manager.core.util.AppLog
 import com.teamfund.manager.feature.team.TeamViewModel
+import com.teamfund.manager.update.AppUpdateController
+import com.teamfund.manager.update.UpdateSheet
 import kotlinx.coroutines.flow.collectLatest
+import java.time.Duration
+import java.time.Instant
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,8 +61,10 @@ class MainActivity : ComponentActivity() {
         // The launch picture must not show behind the app or during a keyboard resize.
         window.setBackgroundDrawableResource(R.color.app_background)
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) finishSplashAnimation()
 
         val container = (application as TeamFundApplication).appContainer
+        val updates = AppUpdateController(this)
         setContent {
             val themeMode by container.userPreferencesRepository.themeModeFlow.collectAsStateWithLifecycle(initialValue = "SYSTEM")
             val isDarkTheme = when (themeMode) {
@@ -70,6 +79,8 @@ class MainActivity : ComponentActivity() {
             val navController = rememberNavController()
             val entry by navController.currentBackStackEntryAsState()
             val route = entry?.destination?.route
+            // The route is a pattern such as "player/{playerId}", so no record is logged.
+            LaunchedEffect(route) { if (route != null) AppLog.i("Screen: $route") }
             val hasNoTeam = !state.isLoading && state.team == null
             // The welcome screen puts the dark board under the status bar in both themes.
             val darkBehindStatusBar = isDarkTheme || (hasNoTeam && route == Routes.TEAM)
@@ -118,6 +129,11 @@ class MainActivity : ComponentActivity() {
                         if (!showBar) MessageBar(snackbar, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 60.dp))
                     }
                 }
+                // Only on the main tabs, so a half-filled form is never interrupted.
+                if (route in topLevelRoutes && !adding) {
+                    val update by updates.state.collectAsStateWithLifecycle()
+                    UpdateSheet(update, updates::download, updates::restart, updates::later)
+                }
                 if (adding) {
                     AddSheet({ adding = false }) { target ->
                         adding = false
@@ -132,6 +148,16 @@ class MainActivity : ComponentActivity() {
         SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
     } else {
         SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.BLACK)
+    }
+
+    /** The system drops the splash as soon as the app has drawn; let the mark finish, then fade it out. */
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun finishSplashAnimation() {
+        splashScreen.setOnExitAnimationListener { splash ->
+            val end = splash.iconAnimationStart?.plus(splash.iconAnimationDuration ?: Duration.ZERO)
+            val left = end?.let { Duration.between(Instant.now(), it).toMillis() } ?: 0L
+            splash.animate().alpha(0f).setStartDelay(left.coerceIn(0L, 700L)).setDuration(120L).withEndAction(splash::remove)
+        }
     }
 }
 

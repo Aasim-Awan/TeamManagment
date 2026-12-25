@@ -11,7 +11,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.teamfund.manager"
+    applicationId = "com.sainnovation.squadtally"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
@@ -129,6 +129,8 @@ dependencies {
   // implementation(libs.firebase.appcheck.recaptcha)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
+  implementation(libs.play.app.update)
+  implementation(libs.androidx.fragment) // app-update brings an old one that breaks activity results
   // implementation(libs.logging.interceptor)
   // implementation(libs.moshi.kotlin)
   // implementation(libs.okhttp)

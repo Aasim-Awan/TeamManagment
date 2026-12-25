@@ -1,72 +1,99 @@
-// Rebuild Play assets from real Compose captures. No customer data or downloaded artwork.
+// Builds the Play Store images from real app screens (StoreScreenshotTest). Drawn by Google Chrome, no packages needed.
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
-const sharp = require(process.env.TEAMFUND_SHARP_MODULE || 'sharp');
+const { spawn } = require('child_process');
+const { pathToFileURL } = require('url');
+
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'store-assets');
-const raw = path.join(output, 'raw');
-const charcoal = '#20231E', lime = '#D5F58A', paper = '#F3F4F1';
-const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-const svg = (width, height, body) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`);
-const text = (x, y, value, size, weight = 600, color = charcoal) => `<text x="${x}" y="${y}" font-family="Arial, sans-serif" font-size="${size}" font-weight="${weight}" fill="${color}">${escape(value)}</text>`;
+const chrome = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'squadtally-store-'));
+const board = '#20231E', lime = '#D5F58A', paper = '#F3F4F1', spent = '#4A5043';
+const url = file => pathToFileURL(path.join(root, file)).href;
+
 const screens = [
-  ['01-home', ['See who has paid', 'and who still owes.'], 'One tap marks a player as paid.', 'Team screen with the fund balance, the amount to collect and players who still owe, each with a Mark paid button.'],
-  ['02-players', ['Every player,', 'every charge.'], 'What they owe, and what it is for.', 'Player screen with the amount still to pay, the charges behind it and earlier payments.'],
-  ['03-matches', ['Fixtures', 'and results.'], 'Dates, grounds and scores by season.', 'Match list with two upcoming fixtures and one result.'],
-  ['04-reports', ['Where the money', 'went.'], 'Totals by category, with CSV export.', 'History totals with money in, money out, the fund balance and spending by category.'],
-  ['05-add-expense', ['Split a cost', 'in seconds.'], 'Enter the amount and choose who shares it.', 'Expense form with the amount, category, who paid and who shares it.'],
-  ['06-settings', ['Dues, seasons', 'and kit.'], 'Set them up once for each team.', 'Settings with monthly dues, season, kit, currency, theme and data options.'],
-  ['07-all-expenses', ['Every entry,', 'newest first.'], 'Filter by player, type or month.', 'History list of costs, charges and payments grouped by month.'],
-  ['08-settlements', ['Paid part of it?', 'Enter any amount.'], 'The rest stays open until it is paid.', 'Payment form with an amount and the balance that will be left.']
+  ['01-team', 'See who has paid<br>and who still owes', 'Team screen with $100 in the fund, $105 to collect, and five players who still owe, each with a Mark paid button.'],
+  ['02-remind', 'The reminder<br>is already written', 'Reminder for one player listing each charge, the total and where to pay, with a button to open the chat.'],
+  ['03-split', 'Split a cost<br>in seconds', 'Cost form with $120 for the ground, shared by everyone. Eight players are charged $15 each.'],
+  ['04-share', 'One picture<br>for the whole team', 'Picture to share showing the fund, what each player owes and who is paid up.'],
+  ['05-player', 'Every charge<br>has a reason', 'Player screen with $28 to pay, the three charges behind it and an earlier payment.'],
+  ['06-match', 'The score and<br>the cost together', 'Match result, 168/5 to 142/8, with the money to collect and the costs of that match.'],
+  ['07-totals', 'See where<br>the money went', 'Totals for money in, money out and the fund, with spending by category.'],
+  ['08-backup', 'No account.<br>Back up to one file', 'Settings in the dark theme with dues, season, kit, message language, back up and restore.'],
 ];
 
-async function main() {
-  fs.mkdirSync(output, { recursive: true });
-  fs.mkdirSync(path.join(output, 'screenshots'), { recursive: true });
-  const foreground = fs.readFileSync(path.join(root, 'app/src/main/res/drawable/ic_app_logo_foreground.xml'), 'utf8');
-  // The tally strokes are filled; the slash is a stroke.
-  const attribute = (tag, name) => (tag.match(new RegExp(`android:${name}="([^"]+)"`)) || [])[1];
-  const paths = [...foreground.matchAll(/<path[^>]*\/>/g)].map(([tag]) => {
-    const d = attribute(tag, 'pathData'), stroke = attribute(tag, 'strokeColor');
-    return stroke
-      ? `<path fill="none" stroke="${stroke}" stroke-width="${attribute(tag, 'strokeWidth')}" stroke-linecap="round" d="${d}"/>`
-      : `<path fill="${attribute(tag, 'fillColor')}" d="${d}"/>`;
-  }).join('');
-  if (!paths) throw Error('Launcher vector paths not found');
-  const icon = svg(512, 512, `<rect width="512" height="512" fill="${charcoal}"/><g transform="translate(-26 -26) scale(5.22)">${paths}</g>`);
-  fs.writeFileSync(path.join(output, 'icon-source.svg'), icon);
-  await sharp(icon).png().toFile(path.join(output, 'play-icon-512.png'));
-  const manifest = { generatedFrom: 'Real app Compose screenshots; isolated fictional Northside Cricket records', icon: 'play-icon-512.png', featureGraphic: 'feature-graphic-1024x500.png', screenshots: [] };
-  for (const [name, title, caption, alt] of screens) {
-    const source = path.join(raw, `${name}.png`);
-    if (!fs.existsSync(source)) throw Error(`Missing real app capture: ${source}. Run StoreScreenshotTest first.`);
-    const header = svg(1080, 1920, `<rect width="1080" height="1920" fill="${paper}"/><rect x="72" y="66" width="160" height="42" rx="21" fill="${lime}"/>${text(96, 95, 'TEAMFUND', 23, 700)}${text(72, 192, title[0], 64)}${text(72, 267, title[1], 64)}${text(72, 325, caption, 28, 400, '#5D6258')}<rect x="100" y="382" width="880" height="1480" rx="32" fill="#FFFFFF"/>`);
-    const image = await sharp(source).flatten({ background: paper }).resize({ width: 872, height: 1472, fit: 'inside' }).png().toBuffer();
-    const dimensions = await sharp(image).metadata();
-    const target = path.join(output, 'screenshots', `${name}.png`);
-    await sharp(header).composite([{ input: image, left: Math.round((1080 - dimensions.width) / 2), top: 386 }])
-      .flatten({ background: paper }).removeAlpha().png().toFile(target);
-    manifest.screenshots.push({ file: `screenshots/${name}.png`, width: 1080, height: 1920, alt });
-  }
-  const dashboard = await sharp(path.join(raw, '01-home.png')).flatten({ background: paper })
-    .resize({ width: 250, height: 442, fit: 'inside' }).png().toBuffer();
-  const feature = svg(1024, 500, `<rect width="1024" height="500" fill="${lime}"/><circle cx="1000" cy="60" r="300" fill="#C5EC7C"/><circle cx="940" cy="460" r="220" fill="none" stroke="#B2D96A" stroke-width="2"/>${text(68, 115, 'TeamFund Manager', 26, 600)}${text(68, 213, 'Who has paid,', 60)}${text(68, 289, 'who still owes.', 60)}${text(70, 358, 'Players, fixtures and shared expenses.', 23, 400)}${text(70, 392, 'Organized on your device.', 23, 400)}`);
-  await sharp(feature).composite([{ input: dashboard, left: 704, top: 28 }]).flatten({ background: lime }).removeAlpha().png()
-    .toFile(path.join(output, 'feature-graphic-1024x500.png'));
-  const thumbs = [];
-  for (let i = 0; i < screens.length; i++) {
-    thumbs.push({ input: await sharp(path.join(output, 'screenshots', `${screens[i][0]}.png`)).resize(360, 640).toBuffer(), left: (i % 4) * 384 + 24, top: Math.floor(i / 4) * 664 + 24 });
-  }
-  await sharp({ create: { width: 1560, height: 1352, channels: 3, background: '#E2E6DD' } })
-    .composite(thumbs).jpeg({ quality: 90 }).toFile(path.join(output, 'preview.jpg'));
-  manifest.featureAlt = 'TeamFund Manager with the team screen and the message Who has paid, who still owes.';
-  fs.writeFileSync(path.join(output, 'asset-manifest.json'), JSON.stringify(manifest, null, 2));
-  for (const file of ['play-icon-512.png', 'feature-graphic-1024x500.png', ...manifest.screenshots.map(s => s.file)]) {
-    const full = path.join(output, file), meta = await sharp(full).metadata();
-    if (file.startsWith('screenshots/') && (meta.width !== 1080 || meta.height !== 1920 || meta.hasAlpha)) throw Error(`Invalid screenshot ${file}`);
-    if (file.startsWith('feature-') && (meta.width !== 1024 || meta.height !== 500 || meta.hasAlpha)) throw Error('Invalid feature graphic');
-    if (file.startsWith('play-icon') && (meta.width !== 512 || meta.height !== 512 || fs.statSync(full).size > 1024 * 1024)) throw Error('Invalid store icon');
-    console.log(`${file}: ${meta.width}x${meta.height}, ${meta.channels} channels, ${fs.statSync(full).size} bytes`);
-  }
+const font = (weight, file) => `@font-face{font-family:Barlow;font-weight:${weight};src:url("${url(`app/src/main/res/font/${file}.ttf`)}")}`;
+const page = (background, body) => `<!doctype html><meta charset="utf-8"><style>${font(600, 'barlow_semibold')}${font(500, 'barlow_medium')}
+*{box-sizing:border-box;margin:0}body{font-family:Barlow;background:${background};overflow:hidden;position:relative}html,body{width:100%;height:100%}
+.pegs{display:flex}.pegs i{flex:1;border-radius:6px}</style>${body}`;
+const pegs = (filled, on, off, height, gap) =>
+  `<div class="pegs" style="gap:${gap}px">${screens.map((_, i) => `<i style="height:${height}px;background:${i < filled ? on : off}"></i>`).join('')}</div>`;
+
+// The tally in the app icon: four filled strokes and one slash drawn as a line.
+function tally() {
+  const xml = fs.readFileSync(path.join(root, 'app/src/main/res/drawable/ic_app_logo_foreground.xml'), 'utf8');
+  const get = (tag, name) => (tag.match(new RegExp(`android:${name}="([^"]+)"`)) || [])[1];
+  const paths = [...xml.matchAll(/<path[^>]*\/>/g)].map(([tag]) => get(tag, 'strokeColor')
+    ? `<path fill="none" stroke="${get(tag, 'strokeColor')}" stroke-width="${get(tag, 'strokeWidth')}" stroke-linecap="round" d="${get(tag, 'pathData')}"/>`
+    : `<path fill="${get(tag, 'fillColor')}" d="${get(tag, 'pathData')}"/>`).join('');
+  if (!paths) throw Error('App icon paths not found');
+  return paths;
 }
-main().catch(error => { console.error(error.message); process.exitCode = 1; });
+
+function draw(file, width, height, html) {
+  const name = file.replace(/\W/g, '_'), source = path.join(work, `${name}.html`), target = path.join(output, file);
+  fs.writeFileSync(source, html);
+  fs.rmSync(target, { force: true });
+  return new Promise((resolve, reject) => {
+    const run = spawn(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--allow-file-access-from-files',
+      `--user-data-dir=${path.join(work, name)}`, `--window-size=${width},${height}`, `--screenshot=${target}`, pathToFileURL(source).href], { stdio: 'ignore' });
+    const limit = setTimeout(() => run.kill(), 25000);
+    run.on('error', reject);
+    run.on('close', () => {
+      clearTimeout(limit);
+      if (!fs.existsSync(target)) return reject(Error(`Chrome did not draw ${file}`));
+      const png = fs.readFileSync(target), size = [png.readUInt32BE(16), png.readUInt32BE(20)];
+      // Play refuses screenshots and feature graphics with an alpha channel (colour type 2 has none).
+      if (size[0] !== width || size[1] !== height || png[25] !== 2) return reject(Error(`${file} is ${size.join('x')}, colour type ${png[25]}`));
+      console.log(`${file}: ${size.join('x')}, ${Math.round(png.length / 1024)} KB`);
+      resolve();
+    });
+  });
+}
+
+async function main() {
+  fs.mkdirSync(path.join(output, 'screenshots'), { recursive: true });
+  const mark = tally();
+  const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="${board}"/><g transform="translate(-26 -26) scale(5.22)">${mark}</g></svg>`;
+  fs.writeFileSync(path.join(output, 'icon-source.svg'), icon);
+
+  const jobs = [['play-icon-512.png', 512, 512, page(board, icon)]];
+  screens.forEach(([name, title], index) => {
+    if (!fs.existsSync(path.join(output, 'raw', `${name}.png`))) throw Error(`Missing raw/${name}.png. Run StoreScreenshotTest with the record flag first.`);
+    const onLime = index % 2 === 1;
+    jobs.push([`screenshots/${name}.png`, 1080, 1920, page(onLime ? lime : board, `<div style="position:absolute;left:165px;right:165px;top:84px">
+      ${pegs(index + 1, onLime ? board : lime, onLime ? '#B5D26F' : spent, 26, 10)}
+      <h1 style="margin-top:40px;font-size:84px;line-height:1.04;font-weight:600;letter-spacing:-1px;color:${onLime ? board : '#fff'}">${title}</h1></div>
+      <img src="${url(`store-assets/raw/${name}.png`)}" style="position:absolute;left:165px;top:384px;width:750px;height:1500px;border-radius:28px">`)]);
+  });
+  jobs.push(['feature-graphic-1024x500.png', 1024, 500, page(board, `<div style="position:absolute;left:64px;top:104px;width:500px">
+    <div style="display:flex;align-items:center;gap:16px;color:#fff;font-size:30px;font-weight:600"><svg width="60" height="46" viewBox="22 28 66 50">${mark}</svg>SquadTally</div>
+    <h1 style="margin:34px 0 38px;font-size:62px;line-height:1.06;font-weight:600;letter-spacing:-1px;color:#fff">Who has paid.<br>Who still owes.</h1>
+    ${pegs(5, lime, spent, 30, 8)}</div>
+    <img src="${url('store-assets/raw/01-team.png')}" style="position:absolute;left:648px;top:56px;width:312px;border-radius:14px 14px 0 0">`)]);
+
+  while (jobs.length) await Promise.all(jobs.splice(0, 4).map(job => draw(...job)));
+  await draw('preview.png', 1560, 1352, page('#E2E6DD', screens.map(([name], i) =>
+    `<img src="${url(`store-assets/screenshots/${name}.png`)}" style="position:absolute;width:360px;height:640px;left:${(i % 4) * 384 + 24}px;top:${Math.floor(i / 4) * 664 + 24}px">`).join('')));
+
+  fs.writeFileSync(path.join(output, 'asset-manifest.json'), JSON.stringify({
+    generatedFrom: 'Real app screens with fictional Northside Cricket records',
+    icon: 'play-icon-512.png',
+    featureGraphic: 'feature-graphic-1024x500.png',
+    featureAlt: 'SquadTally with the words Who has paid, who still owes, and the team screen.',
+    screenshots: screens.map(([name, , alt]) => ({ file: `screenshots/${name}.png`, width: 1080, height: 1920, alt })),
+  }, null, 2) + '\n');
+}
+
+main().catch(error => { console.error(error.message); process.exitCode = 1; }).finally(() => fs.rmSync(work, { recursive: true, force: true, maxRetries: 5 }));

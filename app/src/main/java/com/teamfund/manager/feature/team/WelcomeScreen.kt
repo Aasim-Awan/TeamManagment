@@ -50,7 +50,7 @@ fun WelcomeScreen(viewModel: TeamViewModel, onStart: () -> Unit) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = (-12).dp)) {
                     Image(painterResource(R.drawable.ic_app_logo_foreground), contentDescription = null, modifier = Modifier.size(60.dp))
-                    Text("TeamFund", style = MaterialTheme.typography.titleMedium, color = OnBoard)
+                    Text("SquadTally", style = MaterialTheme.typography.titleMedium, color = OnBoard)
                 }
                 Text(
                     "Know who has paid and who still owes.",

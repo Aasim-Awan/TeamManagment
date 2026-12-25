@@ -1,18 +1,22 @@
-# TeamFund — Project Memory
+# SquadTally — Project Memory (called TeamFund before release)
 
 ## Current state
-- Android app (Kotlin, Jetpack Compose, Room v10, DataStore). Package `com.teamfund.manager`. Local-only, no backend.
+- Android app (Kotlin, Jetpack Compose, Room v10, DataStore). Name SquadTally, store title "SquadTally: Team Money Tracker". `applicationId` is `com.sainnovation.squadtally`; code namespace and folders stay `com.teamfund.manager`. Local-only, no backend, no internet permission.
 - Preparing for first Play release (`versionCode = 1`).
 - Branch `new-ui`. New UI is in the code (2026-12-25): three tabs (Team, Matches, History) and one Add button. Design artifact page "Simple version" is the reference.
 - `TeamViewModel` (one instance, created in `MainActivity`) holds `TeamState` for all screens: players, money, matches, seasons, dues, plus every money action and the message bar with Undo. `MatchesViewModel` saves matches and stats; `KitViewModel` handles kit.
 - Team: fund, to collect, who owes, one-tap "Mark paid" with Undo; player screen, other amounts, fines, change or remove a payment. No team yet = Welcome, then two-step setup.
 - Matches: past match without a result asks to be finished; Finish match = result, who played, match fee, ground fee, saved together.
 - History: Entries (filter by type, player, month) and Totals; export sheet. Settings: dues, seasons, kit, currency, theme, export, import, delete everything, help, support, privacy.
-- Messages: TeamFund never sends anything; the user presses send in their own app. The payment account is saved per team and the language once for the app, both in DataStore; "Delete everything" clears the accounts. Local 03xx numbers get +92 only in PKR teams; elsewhere the number must start with +.
+- Messages: SquadTally never sends anything; the user presses send in their own app. The payment account is saved per team and the language once for the app, both in DataStore; "Delete everything" clears the accounts. Local 03xx numbers get +92 only in PKR teams; elsewhere the number must start with +.
 - Routes are in `core/navigation/Screen.kt` (`Routes`). Shared parts: `core/designsystem/Parts.kt`, `FormComponents.kt`, `Theme.kt` (Barlow fonts, licence in `assets/licenses`).
 - Monthly dues start from the 1st of the current month, so the Team tab asks at once and then every 1st.
 - CSV: every export starts with a UTF-8 BOM. Full report = one table, fixed columns `Section,Date,Description,Player,Category,Amount,Currency,Notes` (`CsvExporter.FULL_REPORT_HEADER`); files named `<team>-<kind>-<yyyy-mm-dd>.csv`.
 - Tests: `AppFlowTest` walks the whole app through real screens (pictures go to `app/build/ui-check` with the record flag); `StoreScreenshotTest` makes the 8 raw store images.
+- Splash: Android 12+ plays `drawable-v31/splash_tally.xml` once (700 ms), set in `values-v31` and `values-night-v31` themes (both are needed, because night wins over version). `MainActivity.finishSplashAnimation` lets it end. Older versions show the still logo.
+- Update prompt: `update/AppUpdateController.kt` (Play In-App Updates, flexible only, no forced update) and `UpdateSheet.kt`, shown only on the three main tabs. "Later" hides it until the app is opened again.
+- App-flow log: one tag, `SquadTally`, through `core/util/AppLog.kt`, also in release builds. Read with `adb logcat -s SquadTally`. Never log names, numbers, accounts or amounts.
+- Website: `web/` with home, privacy, terms and delete-account; `firebase.json` names its own site `squadtally` in project `gemstack12`. Not live. Steps in `docs/WEBSITE.md`.
 - Release build: R8 + resource shrinking on. No Firebase/secrets plugins. No notification permission.
 
 ## Change log
@@ -47,26 +51,33 @@
 - 2026-12-25: Payment reminders and a group list built from the approved design (page "New: Messages and backup" in the same design artifact). Player screen has "Remind" (`RemindScreen`): editable message with what is owed, in English or Roman Urdu, opened in the chat with the player. Team tab has "Share list" (`ShareListScreen`): picture or text, with names or totals only. Settings has "Where players pay you" (`PayToScreen`) and "Message language". Texts and phone number rules are in `core/util/TeamMessages.kt`, tested in `TeamMessagesTest` and `AppFlowTest`. No schema, Gradle or permission change. Privacy text updated in the app and `docs/PRIVACY_POLICY.md`.
 - 2026-12-25: On the phone one player's lines added up to 200 less than the total, because money the team gave a player belongs to no charge. `TeamState.owedLines` adds a "Money from the team" line on the player screen and in the reminder. Totals unchanged. Installed over the old app and checked on the phone: Share list picture, share sheet, Remind, payment account and Settings; records unchanged, nothing sent. Not checked: opening a real chat, because no player has a number saved.
 - 2026-12-25: Backup and restore. Settings has "Back up" (one zip in a place the user picks: `backup.json` with date, counts and settings, `records.db` with all tables) and "Restore a backup"; the Welcome screen has restore too. `data/backup/BackupManager.kt` copies rows into a fresh database, reads every new file back, checks a file completely before touching records, and restores in one transaction. The records from before a restore are kept in `files/before-restore.zip` ("Undo" and "Go back to before the restore"). `UserPreferencesRepository` now takes a DataStore, so tests can use their own. No schema, Gradle or permission change. Tests: `BackupManagerTest`, `AppFlowTest`. 81 unit tests and the debug build pass. On the owner's phone a backup was saved to Downloads and every table matched the live records; restore was not run there. The upgraded phone database has some columns in another order than a new one, so always copy rows by column name.
+- 2026-12-25: Store assets and docs for the new app. `StoreScreenshotTest` captures 8 new screens (team, remind, split, share, player, match, totals, backup) with a fictional 8-player team; `scripts/build-store-assets.cjs` now draws with Google Chrome instead of `sharp`. New icon, feature graphic, listing text, manifest and zip; old images removed. README, `docs/RELEASE.md`, `docs/GOOGLE_SITES_SETUP.md` and `store-assets/UPLOAD_CHECKLIST.md` rewritten. App code unchanged.
+- 2026-12-25: Renamed to SquadTally in the app, privacy text, docs, design artifact and store assets, with the new `applicationId` (owner decision, free to change before the first release). Added the update prompt, the app-flow log and the website pages. New dependencies: `app-update` 2.1.0, `fragment` 1.9.1. No schema change. Tests: `AppUpdateControllerTest`, `UpdateSheetTest`. 89 unit tests, lint (0 errors), debug and release builds pass; the release has no internet permission. "Ahead" now reads "paid extra" on every screen, because the owner found it unclear; the sums are the same.
+- 2026-12-25: Splash animation for Android 12+: four strokes, then the slash. No Gradle change. Test: `SplashThemeTest`. Not yet seen playing on a phone.
 
 ## Pending / open decisions
+- Website go-live waits for the owner's yes: create site `squadtally`, deploy, then set `privacyPolicyUrl` in `gradle.properties` to `https://squadtally.web.app/privacy` before the release build. Until then the app opens the old Google Sites page, which has older text and the old name.
+- Moving the owner's records: last "Back up" in the old TeamFund app, "Restore a backup" in SquadTally, compare, only then remove the old app.
+- SquadTally is not on the phone yet: the first try was cancelled because nobody tapped "Install" on the phone. After installing, check the splash animation and the log (`adb logcat -s SquadTally`).
+- The update prompt can only be tested with a Play-installed older version (internal testing).
+- Tool versions move to the shared standard after the first release.
 - Marketing (owner request 2026-12-25): make 2-3 short promotion videos, each in Urdu and English. Use the real app with fictional team data. Not started.
 - Monetisation (advice 2026-12-25, not decided): first release free, no ads; a paid Pro version later.
 - Not built, for later: automatic reminders, a "Reminded" mark, automatic cloud backup, Urdu for the whole app.
 - All 9 bugs of the 2026-12-25 review are fixed in code; debug build and all unit tests pass (2026-12-25); still need a check on a phone. Fines saved before the fix stay paid; correct them by hand.
 - Phone check (2026-12-25): old data, totals, main screens, keyboard and dark theme are fine; no crash. Still to check on a phone: Mark paid and Undo, Finish match, any save, large text, splash and icon, and first-open speed of History in a release build (about 2 s in debug).
-- Before release: rebuild store images. Raw screens are new, but framed screenshots, feature graphic and `play-icon-512.png` still show the old app. `scripts/build-store-assets.cjs` is updated; it needs the `sharp` module, which is no longer on this Mac.
 - Repository and DAO methods used only by the old screens (share payments by id, per-player flows) are still there, unused.
 - Extra-to-fund reaches the fund balance only when players pay their shares; until then it is in "To collect from players".
-- R8 release build not yet run on a device (needs signed build; installing over an existing debug install needs uninstall = data loss).
-- Public privacy policy page (Google Sites) must match the updated in-app text: no notification permission, backup of database and preferences.
+- R8 release build not yet run on a device (needs the signed build).
 - New UI (2026-12-25) is committed on `new-ui`, not merged to `main`; the bug fixes are in commit dee37ec.
 - `unslop` writing plugin not installed: adding its marketplace (`jlwin/unslop_ai`, unreviewed) was blocked by the permission classifier; owner can install via `/plugin`.
-- Google Sites privacy page: paste updated `docs/PRIVACY_POLICY.md`; the page being created showed another app's (Invoice) policy text. Slug should be `teamfund-manager-privacy`.
 - Smaller: hardcoded strings (no `strings.xml`), currency change relabels amounts, Room schema `3.json` has the same hash as `4.json`.
 
 ## Project rules & gotchas
 - New table or setting: tables are backed up by themselves; a new setting must be added to `UserPreferencesRepository.replace`. Never lower the database version, and keep every migration: old backup files depend on them.
-- The owner's phone has a debug-signed build. Before the first Play install: Back up, check the file, then uninstall, install from Play and restore.
+- The old TeamFund app (`com.teamfund.manager`) and SquadTally are separate apps on the owner's phone. Never remove the old one or its data; the owner does that after comparing. A debug SquadTally must be backed up and uninstalled before the Play version is installed.
+- `"app":"TeamFund"` in backup files is the format mark, not the name. Never change it, or old backups stop restoring.
+- `androidx.fragment` is in Gradle only because app-update brings version 1.1.0, which lint rejects for activity results.
 - Never write "WhatsApp" or show its logo in the app, store listing or privacy text (owner decision 2026-12-25; Meta brand rules). Only the link (`wa.me`) and package names in `RemindScreen.kt` use it. Say "chat" or "messaging app".
 - Ask before any code change, Gradle file change, or Gradle task.
 - Room `@Upsert` returns -1 when it updates; never use its return value as the id on edit.

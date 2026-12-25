@@ -1,4 +1,4 @@
-# TeamFund Manager Privacy Policy
+# SquadTally Privacy Policy
 
 Effective date: December 25, 2026
 
@@ -8,7 +8,7 @@ Privacy and support contact: sainnovation14@gmail.com
 
 ## Information used by the app
 
-TeamFund Manager stores information you enter: team names, player names and optional phone numbers, match details, expenses, contributions, expense splits and settlements. You may also enter the account number and name where players should pay you. These records are used to provide team administration, fixture scheduling and financial bookkeeping on your device.
+SquadTally stores information you enter: team names, player names and optional phone numbers, match details, expenses, contributions, expense splits and settlements. You may also enter the account number and name where players should pay you. These records are used to provide team administration, fixture scheduling and financial bookkeeping on your device.
 
 ## Local storage and security
 
@@ -32,11 +32,11 @@ Local records remain until you remove them or use Settings → Delete everything
 
 ## Permissions and external services
 
-File import uses Android's system file picker. Sharing uses Android's share sheet. The app does not request notification permission and sends no notifications or messages by itself. When you choose to remind a player, a messaging app on your phone opens with the message, the amount owed and, if you saved it, the player's phone number; you press send in that app. Opening a policy or support link uses your chosen browser or email app. Those services may process connection information or messages under their own policies. The app does not request internet, contacts, location, camera or microphone permissions and does not access your address book to populate the roster.
+File import uses Android's system file picker. Sharing uses Android's share sheet. If the app came from Google Play, Google Play tells it when a new version is ready and downloads it if you agree, under Google's own policy. No team records are part of this. The app does not request notification permission and sends no notifications or messages by itself. When you choose to remind a player, a messaging app on your phone opens with the message, the amount owed and, if you saved it, the player's phone number; you press send in that app. Opening a policy or support link uses your chosen browser or email app. Those services may process connection information or messages under their own policies. The app does not request internet, contacts, location, camera or microphone permissions and does not access your address book to populate the roster.
 
 ## Payments, advertising and tracking
 
-TeamFund records payment information for bookkeeping; it does not move money, process payments or request PINs, passwords or payment-card details. The payment account you enter is stored on your device and appears only in messages and pictures you choose to share. This version has no advertising or analytics SDK enabled and does not send team records to an advertising or analytics service.
+SquadTally records payment information for bookkeeping; it does not move money, process payments or request PINs, passwords or payment-card details. The payment account you enter is stored on your device and appears only in messages and pictures you choose to share. This version has no advertising or analytics SDK enabled and does not send team records to an advertising or analytics service.
 
 ## Children and team records
 

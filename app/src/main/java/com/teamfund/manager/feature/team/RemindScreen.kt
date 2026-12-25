@@ -1,5 +1,6 @@
 package com.teamfund.manager.feature.team
 
+import com.teamfund.manager.core.util.AppLog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -116,6 +117,7 @@ internal fun PhoneSheet(
 
 /** Opens the chat with [number]; a phone without that chat app gets the share sheet. */
 private fun openChat(context: Context, number: String, message: String) {
+    AppLog.i("Reminder: open chat")
     val link = Uri.parse("https://wa.me/$number?text=${Uri.encode(message)}")
     for (app in listOf("com.whatsapp", "com.whatsapp.w4b")) {
         try {

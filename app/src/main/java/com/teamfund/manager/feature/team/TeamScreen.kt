@@ -200,7 +200,7 @@ private fun PaidUpRow(state: TeamState, summary: PlayerFinancialSummary, onClick
                 MutedSmall("We owe")
                 Amount(state.money(owes))
             }
-            ahead > 0L -> StatusText("${state.money(ahead)} ahead", MaterialTheme.colorScheme.secondary)
+            ahead > 0L -> StatusText("${state.money(ahead)} paid extra", MaterialTheme.colorScheme.secondary)
             state.hasNoRecords -> Chevron()
             else -> PaidCheck()
         }

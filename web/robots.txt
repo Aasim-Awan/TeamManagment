@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://squadtally.web.app/sitemap.xml

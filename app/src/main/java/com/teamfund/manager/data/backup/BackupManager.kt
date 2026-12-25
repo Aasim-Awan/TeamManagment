@@ -228,13 +228,14 @@ class BackupManager(
     private inline fun <R> TeamFundDatabase.use(block: (TeamFundDatabase) -> R): R = try { block(this) } finally { close() }
 
     companion object {
+        // The app's first name. Backup files carry it, so it must never change.
         private const val APP = "TeamFund"
         private const val FORMAT = 1
         private const val DETAILS = "backup.json"
         private const val RECORDS = "records.db"
         private const val MAX_BYTES = 200L * 1024 * 1024
-        const val NOT_A_BACKUP = "This file is not a complete TeamFund backup. Your records are unchanged."
+        const val NOT_A_BACKUP = "This file is not a complete SquadTally backup. Your records are unchanged."
         const val NOT_RESTORED = "The backup could not be restored. Your records are unchanged."
-        const val TOO_NEW = "This backup is from a newer version of TeamFund. Update the app first."
+        const val TOO_NEW = "This backup is from a newer version of SquadTally. Update the app first."
     }
 }

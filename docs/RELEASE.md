@@ -1,38 +1,53 @@
-# TeamFund release preparation
+# Release a version
 
-## Positioning
+Build and test here first. Then follow `store-assets/UPLOAD_CHECKLIST.md` in Play Console. The listing text is in `store-assets/listing.md`.
 
-TeamFund is an offline tool for a team manager to keep a roster, fixtures and team finances on one Android device. It records payments; it does not process payments or provide shared online accounts, chat, RSVP or live sync.
+## 1. Before the build
 
-Suggested short description: Manage your sports team's players, fixtures, expenses and contributions offline.
+- [ ] `versionCode` in `app/build.gradle.kts` is higher than every uploaded one. The first release is 1.
+- [ ] Every database change has a migration and a test. Migrations run from version 3 to 10. Versions 1 and 2 are not supported; opening one fails without erasing it.
+- [ ] The website is live and `privacyPolicyUrl` points to it. See `docs/WEBSITE.md`.
+- [ ] Store images show the current app.
 
-Suggested listing description:
+## 2. Test
 
-Keep your sports team's administration in one place. Maintain a player roster, schedule matches with dates and start times, share fixture details through your preferred messaging app, and record team expenses and player contributions. Split expenses, record settlements, review player balances and export financial records to CSV. TeamFund works locally on your Android device. CSV exports are financial reports, not complete team backups.
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:lintRelease
+```
 
-## Before uploading
+## 3. Sign and build
 
-- Confirm application ID, version code and name against any existing Play listing. Never change a published app's signing identity.
-- Build with JDK 17. This checkout currently pins a machine-specific JDK path in gradle.properties; configure that path for the release machine.
-- Supply KEYSTORE_PATH, STORE_PASSWORD and KEY_PASSWORD securely in the build environment. Default signing alias is `upload`; set KEY_ALIAS if your alias differs. Do not commit passwords or keystores. The owner will create the key separately.
-- Run `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` and fix errors.
-- Run `./gradlew :app:verifyPlaySigning :app:bundleRelease` with the owner's upload key. Upload the signed AAB from app/build/outputs/bundle/release to internal testing first. Without signing environment variables, bundleRelease creates an unsigned review artifact that cannot be uploaded.
-- Confirm target SDK against the current Play Console requirement; this checkout targets API 36.
-- Test fresh install, team switching, rotation, roster search, date/time editing, sharing, expense creation, partial settlement, revocation and CSV import on real devices.
-- Schema 3→4 migration tests cover both legacy shares and development v3 partial-payment storage. Unsupported schema 1–2 upgrades fail without erasing records; no migration support is claimed for those legacy schemas. Test a real-device upgrade before distribution.
-- Public privacy policy is published and linked in Settings: https://sites.google.com/view/teamfund-manager-privacy/home. Recheck access before upload.
-- Complete Data safety, content rating, audience, ads and app-access declarations based on the final artifact and actual practices. Account for Android backups and user-directed exports.
-- Prepared store icon, feature graphic, actual Compose-rendered screenshots with fictional data, support email and release notes are in store-assets. See store-assets/UPLOAD_CHECKLIST.md. Do not advertise online collaboration, payment processing or scheduled reminders.
-- Follow any closed-testing requirement shown for the developer account before production access.
+The owner creates and keeps the upload key. Never commit the key or its passwords, and never paste them into a chat. Keep a second copy of the key outside this computer.
 
-## Publisher and privacy
+Set `KEYSTORE_PATH`, `STORE_PASSWORD` and `KEY_PASSWORD` in the terminal. Set `KEY_ALIAS` too if it is not `upload`. Then:
 
-Publisher: S&Ainnovation. Support: sainnovation14@gmail.com. Full policy source: docs/PRIVACY_POLICY.md. Public policy effective October 1, 2026. Records remain local; Android backups and user-directed sharing are disclosed. Check the final signed artifact against Data safety definitions.
+```bash
+./gradlew :app:verifyPlaySigning :app:bundleRelease
+```
 
-## Research sources
+- The bundle is `app/build/outputs/bundle/release/app-release.aab`. Without the three values it is built unsigned, and Play refuses it.
+- Keep `app/build/outputs/mapping/release/mapping.txt` for every upload, so crash reports can be read.
 
-- TeamSnap team management: https://www.teamsnap.com/teams/fall — roster, schedule and communication are core team workflows. This release improves local search and fixture sharing; RSVP and multi-user sync remain future work.
-- Google Play target API requirements: https://support.google.com/googleplay/android-developer/answer/11926878
-- Google Play Data safety: https://support.google.com/googleplay/android-developer/answer/10787469
+## 4. Try the signed build on a phone
 
-Upload remains pending signing verification, device testing and owner-supplied store information. A successful debug build alone is not production approval.
+The old TeamFund app (`com.teamfund.manager`) and SquadTally are two separate apps, so both can be on one phone. Records do not move by themselves. On a phone with real records:
+
+1. In the old app: Settings > Back up. Do this last, because later entries are not in the file.
+2. Install SquadTally and choose "Restore a backup" on the first screen.
+3. Compare the fund, the amount to collect and the players.
+4. Remove the old app only when everything matches. Keep the backup file.
+
+A debug build of SquadTally cannot be updated from Play. Back up, uninstall it and install from Play instead.
+
+Then check:
+
+- [ ] Set up a team, split a cost, mark it paid, undo, and enter a part payment
+- [ ] Finish a match and share the result
+- [ ] Remind a player and share the team list
+- [ ] Back up, restore, and undo the restore
+- [ ] Export and import a CSV
+- [ ] Rotation, large text, dark theme, keyboard and icon
+- [ ] The splash animation on Android 12 or newer, in light and dark
+- [ ] The update prompt: install an older version from internal testing, then publish a higher `versionCode`. It never shows on debug or sideloaded builds
+- [ ] Read the app-flow log once: `adb logcat -s SquadTally`
+- [ ] How fast History opens with many entries

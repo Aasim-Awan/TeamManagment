@@ -135,7 +135,7 @@ private fun Effect(state: TeamState, record: MoneyRecord, newAmount: Long) {
     val summary = state.summary(record.playerId)
     if (summary != null && record.owedSign != 0) {
         val after = summary.positionMinorUnits - record.owedSign * delta
-        RuledRow("${summary.player.firstName} ${if (after > 0L) "is ahead" else "owes"}") { Amount(state.money(kotlin.math.abs(after))) }
+        RuledRow("${summary.player.firstName} ${if (after > 0L) "paid extra" else "owes"}") { Amount(state.money(kotlin.math.abs(after))) }
     }
 }
 

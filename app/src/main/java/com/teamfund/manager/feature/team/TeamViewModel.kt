@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.teamfund.manager.core.common.SaveGuard
 import com.teamfund.manager.core.datastore.UserPreferencesRepository
+import com.teamfund.manager.core.util.AppLog
 import com.teamfund.manager.core.util.MessageLanguage
 import com.teamfund.manager.core.util.PayAccount
 import com.teamfund.manager.data.backup.BackupException
@@ -172,6 +173,7 @@ class TeamViewModel(
                 undo = { repository.deleteContribution(id) }
                 state.first { s -> s.team?.id != team.id || s.contributions.any { it.id == id } }
             }
+            AppLog.i("Payment saved")
             say("${summary.player.firstName} paid ${current.money(amountMinorUnits)}", undo)
             onSaved()
         }
@@ -194,6 +196,7 @@ class TeamViewModel(
                     adjustmentKind = SettlementAdjustmentKind.TEAM_TO_PLAYER, note = note
                 )
             )
+            AppLog.i("Money given back saved")
             say("Paid ${current.playerName(playerId)} ${current.money(amountMinorUnits)}") { repository.deleteSettlement(id) }
             onSaved()
         }
@@ -208,6 +211,7 @@ class TeamViewModel(
                 Fine(teamId = team.id, playerId = playerId, amountMinorUnits = amountMinorUnits, reason = reason, note = note),
                 recordPayment = paidNow
             )
+            AppLog.i("Charge saved")
             say("${current.money(amountMinorUnits)} charge added") { repository.deleteFine(id) }
             onSaved()
         }
@@ -221,6 +225,7 @@ class TeamViewModel(
                 RecordKind.CONTRIBUTION -> repository.updateContribution(record.id, amountMinorUnits, note, date)
                 RecordKind.CHARGE -> repository.updateFine(record.id, amountMinorUnits, note, date)
             }
+            AppLog.i("Entry changed: ${record.kind}")
             onSaved()
         }
     }
@@ -232,6 +237,7 @@ class TeamViewModel(
                 RecordKind.CONTRIBUTION -> repository.deleteContribution(record.id)
                 RecordKind.CHARGE -> repository.deleteFine(record.id)
             }
+            AppLog.i("Entry removed: ${record.kind}")
             say(if (record.kind == RecordKind.CHARGE) "Charge removed" else "Payment removed")
             onRemoved()
         }
@@ -241,6 +247,7 @@ class TeamViewModel(
         saveGuard.launch(viewModelScope) {
             val current = state.value
             val charged = repository.generateDueContributions(schedule.teamId, schedule.id)
+            AppLog.i("Dues charged to $charged players")
             if (charged > 0) say("${count(charged, "player")} charged ${current.money(schedule.amountMinorUnits)}")
         }
     }
@@ -274,6 +281,7 @@ class TeamViewModel(
                 expense.copy(teamId = team.id, currencyCode = team.currencyCode),
                 if (rest > 0L) shares + fundShare else shares
             )
+            AppLog.i("Cost saved, shared by ${playerIds.size}")
             onSaved(id)
         }
     }
@@ -281,6 +289,7 @@ class TeamViewModel(
     fun deleteExpense(expenseId: Long, onDeleted: () -> Unit) {
         saveGuard.launch(viewModelScope) {
             repository.deleteExpense(expenseId)
+            AppLog.i("Cost removed")
             say("Expense removed")
             onDeleted()
         }
@@ -349,6 +358,7 @@ class TeamViewModel(
             if (name.isBlank()) return@launch
             val id = repository.createTeamWithPlayers(Team(name = name.trim(), sport = sport, currencyCode = currencyCode), playerNames)
             openTeam(id)
+            AppLog.i("Team created with ${playerNames.size} players")
             // Leave the form only once the new team is on screen behind it.
             state.first { it.team?.id == id }
             onCreated()
@@ -365,6 +375,7 @@ class TeamViewModel(
     }
 
     fun undo(message: AppMessage) {
+        AppLog.i("Undo")
         viewModelScope.launch { message.undo?.invoke() }
     }
 
@@ -431,6 +442,7 @@ class TeamViewModel(
                 say("That file could not be read")
                 return@launch
             }
+            AppLog.i("CSV import: ${if (expenses) "costs" else "payments"}")
             val importer = ImportCsvUseCase(repository)
             say(
                 if (expenses) importer.importExpenses(team.id, team.currencyCode, csv).message("expenses (splits are not in the file)")
@@ -454,10 +466,12 @@ class TeamViewModel(
                 val now = System.currentTimeMillis()
                 backups.writeTo(now, output)
                 preferences.setLastBackup(now)
+                AppLog.i("Backup saved")
                 say("Backup saved")
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                AppLog.w("Backup not saved", e)
                 say("The backup was not saved. Try another place.")
             }
         }
@@ -467,7 +481,9 @@ class TeamViewModel(
         saveGuard.launch(viewModelScope) {
             try {
                 _openedBackup.value = backups.open(input)
+                AppLog.i("Backup file opened")
             } catch (e: BackupException) {
+                AppLog.w("Backup file refused", e.cause)
                 say(e.message)
             }
         }
@@ -492,13 +508,17 @@ class TeamViewModel(
                     try {
                         backups.open { backups.beforeRestore.inputStream() }
                         backups.restoreOpened()
+                        AppLog.i("Restore undone")
                     } catch (e: BackupException) {
+                        AppLog.w("Restore not undone", e.cause)
                         say(e.message)
                     }
                 }
+                AppLog.i("Backup restored")
                 say("Backup restored", undo.takeIf { hasBeforeRestore() })
                 onDone()
             } catch (e: BackupException) {
+                AppLog.w("Backup not restored", e.cause)
                 say(e.message)
             }
         }
@@ -511,6 +531,7 @@ class TeamViewModel(
             preferences.clearPayAccounts()
             preferences.clearLastBackup()
             backups.beforeRestore.delete()
+            AppLog.i("Everything deleted")
             onDone()
         }
     }

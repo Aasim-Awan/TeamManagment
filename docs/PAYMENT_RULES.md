@@ -1,13 +1,13 @@
 # Payment rules
 
-How TeamFund counts money. The code, the tests and the app's help text follow this page.
+How SquadTally counts money. The code, the tests and the app's help text follow this page.
 Logic: `AllocatePaymentsUseCase`, `CalculatePlayerBalancesUseCase`, `CalculateTeamBalanceUseCase`.
 
 ## The basics
 
 1. **A charge is not a payment.** A shared cost, match fee, fine or due adds to what a player owes. No money has moved.
 2. **A payment is money that moved.** Either a player paid the team, or the team paid a player.
-3. **A player's balance** = everything they paid (to the team, or to a shop for the team) − money the team paid back − all their charges. Below zero, the player owes. Above zero, the player is ahead or the team owes them.
+3. **A player's balance** = everything they paid (to the team, or to a shop for the team) − money the team paid back − all their charges. Below zero, the player owes. Above zero, the player has paid extra or the team owes them.
 4. **Oldest first.** A payment that names an expense clears that share. Any other payment clears the player's oldest open charge first. A part payment leaves the rest open.
 5. **Paid too much** stays with the player as credit and comes off the next charge.
 6. **Totals are worked out from the entries.** Nobody edits a total by hand.

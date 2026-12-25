@@ -28,7 +28,7 @@ data class CsvImportResult(
 }
 
 /**
- * Imports TeamFund CSV exports. Rows already in the team (same player/title, amount and day)
+ * Imports SquadTally CSV exports. Rows already in the team (same player/title, amount and day)
  * are skipped, so importing the same file twice does not double the records.
  */
 class ImportCsvUseCase(private val repository: TeamFundRepository) {

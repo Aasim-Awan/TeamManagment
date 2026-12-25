@@ -63,6 +63,6 @@ fun PayToScreen(viewModel: TeamViewModel, onBack: () -> Unit) {
                 Text(TeamMessages.payLine(account, settings.language), Modifier.padding(vertical = 12.dp), style = MaterialTheme.typography.bodyLarge)
             }
         }
-        Muted("TeamFund only writes this in the message. Money goes straight to you, and you mark it paid.")
+        Muted("SquadTally only writes this in the message. Money goes straight to you, and you mark it paid.")
     }
 }
