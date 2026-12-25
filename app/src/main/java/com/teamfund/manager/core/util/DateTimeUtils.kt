@@ -95,6 +95,8 @@ object DateTimeUtils {
     fun toLocalDate(timestamp: Long): LocalDate =
         Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
 
+    fun isBeforeToday(timestamp: Long): Boolean = toLocalDate(timestamp).isBefore(LocalDate.now())
+
     fun formatMonthYear(month: YearMonth): String = month.format(monthYearFormatter)
 
     /** Day header such as "Today", "Yesterday" or "Mon, Nov 10". */

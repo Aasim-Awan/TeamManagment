@@ -20,6 +20,7 @@ import com.teamfund.manager.domain.model.SettlementAdjustmentKind
 import com.teamfund.manager.domain.repository.TeamFundRepository
 import com.teamfund.manager.domain.usecase.CalculatePlayerBalancesUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,6 +61,7 @@ class TeamViewModel(
 
     private val _detailState = MutableStateFlow(PlayerDetailUiState())
     val detailState: StateFlow<PlayerDetailUiState> = _detailState.asStateFlow()
+    private var detailJob: Job? = null
 
     private val saveGuard = SaveGuard()
     val isSaving: StateFlow<Boolean> = saveGuard.isSaving
@@ -116,8 +118,12 @@ class TeamViewModel(
     }
 
     fun loadPlayerDetail(playerId: Long) {
-        viewModelScope.launch {
-            _detailState.value = PlayerDetailUiState(isLoading = true)
+        // One collector only: returning to the screen used to stack a new one each time.
+        detailJob?.cancel()
+        detailJob = viewModelScope.launch {
+            if (_detailState.value.summary?.player?.id != playerId) {
+                _detailState.value = PlayerDetailUiState(isLoading = true)
+            }
 
             userPreferencesRepository.activeTeamIdFlow
                 .flatMapLatest { activeId -> repository.getActiveTeamFlow(activeId) }

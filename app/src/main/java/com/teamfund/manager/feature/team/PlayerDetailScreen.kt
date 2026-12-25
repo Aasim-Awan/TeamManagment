@@ -479,7 +479,7 @@ fun PlayerDetailScreen(
                 TextButton(onClick = {
                     val minor = MoneyFormatter.toMinorUnits(fineAmountText)
                     if (minor > 0L) {
-                        viewModel.addFine(playerId, minor, fineReason, fineNote.ifBlank { null }, recordPayment = true)
+                        viewModel.addFine(playerId, minor, fineReason, fineNote.ifBlank { null }, recordPayment = false)
                         showAddFine = false
                         fineAmountText = ""
                         fineNote = ""

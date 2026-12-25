@@ -8,6 +8,8 @@ import com.teamfund.manager.core.datastore.UserPreferencesRepository
 import com.teamfund.manager.domain.model.Expense
 import com.teamfund.manager.domain.model.ExpenseCategory
 import com.teamfund.manager.domain.model.ExpenseShare
+import com.teamfund.manager.domain.model.Fine
+import com.teamfund.manager.domain.model.FineReason
 import com.teamfund.manager.domain.model.Match
 import com.teamfund.manager.domain.model.Player
 import com.teamfund.manager.domain.model.PlayerRole
@@ -214,7 +216,6 @@ class ExpensesViewModel(
         amountMinorUnits: Long,
         note: String?,
         expenseId: Long?,
-        shareId: Long? = null,
         date: Long = System.currentTimeMillis(),
         onSuccess: () -> Unit
     ) {
@@ -223,8 +224,31 @@ class ExpensesViewModel(
             if (teamId == 0L || amountMinorUnits <= 0L) return@launch
 
             when (mode) {
-                SettleAdjustmentMode.PLAYER_OWES,
-                SettleAdjustmentMode.TEAM_PAID_PLAYER -> return@launch
+                SettleAdjustmentMode.PLAYER_OWES -> {
+                    repository.addFine(
+                        Fine(
+                            teamId = teamId,
+                            date = date,
+                            playerId = playerId,
+                            amountMinorUnits = amountMinorUnits,
+                            reason = FineReason.CHARGE,
+                            note = note ?: "Charge"
+                        )
+                    )
+                }
+                SettleAdjustmentMode.TEAM_PAID_PLAYER -> {
+                    val settlement = Settlement(
+                        teamId = teamId,
+                        date = date,
+                        fromPlayerId = 0L,
+                        toPlayerId = playerId,
+                        expenseId = expenseId,
+                        amountMinorUnits = amountMinorUnits,
+                        adjustmentKind = SettlementAdjustmentKind.TEAM_TO_PLAYER,
+                        note = note ?: "Debt settlement"
+                    )
+                    repository.addSettlement(settlement)
+                }
                 SettleAdjustmentMode.PLAYER_PAID -> {
                     val settlement = Settlement(
                         id = 0L,
@@ -237,7 +261,7 @@ class ExpensesViewModel(
                         adjustmentKind = SettlementAdjustmentKind.PLAYER_TO_TEAM,
                         note = note ?: "Debt settlement"
                     )
-                    repository.recordPlayerPayment(settlement, shareId = shareId, expenseId = expenseId)
+                    repository.recordPlayerPayment(settlement, shareId = null, expenseId = expenseId)
                 }
             }
             onSuccess()

@@ -63,9 +63,7 @@ fun SettleDebtSheet(
     }
 
     var selectedExpenseId by remember {
-        mutableStateOf<Long?>(
-            initialExpenseId ?: expenses.firstOrNull()?.id
-        )
+        mutableStateOf(initialExpenseId)
     }
     var expenseExpanded by remember { mutableStateOf(false) }
 
@@ -73,18 +71,11 @@ fun SettleDebtSheet(
         val selectedExpense = expenses.find { it.id == selectedExpenseId }
         val playerShare = selectedExpense?.shares?.find { it.playerId == playerSummary.player.id }
 
-        if (selectedExpense != null) {
-            note = "Settled: ${selectedExpense.title}"
-            if (playerShare != null) {
-                amountText = MoneyFormatter.fromMinorUnits(playerShare.remainingAmountMinorUnits)
-            }
-        } else {
-            note = "General Settlement"
-            val fallback = playerSummary.amountTeamShouldCollectMinorUnits
-                .takeIf { it > 0L }
-                ?: playerSummary.amountTeamShouldPayMinorUnits
-            amountText = MoneyFormatter.fromMinorUnits(fallback)
-        }
+        note = selectedExpense?.let { "Settled: ${it.title}" } ?: "General Settlement"
+        // The share is what the player owes, so it is not the amount for a payout to the player.
+        val shareToPay = playerShare?.remainingAmountMinorUnits
+            ?.takeIf { it > 0L && adjustmentMode != SettleAdjustmentMode.TEAM_PAID_PLAYER }
+        amountText = MoneyFormatter.fromMinorUnits(shareToPay ?: initialAmount)
     }
 
     ModalBottomSheet(
@@ -372,15 +363,12 @@ fun SettleDebtSheet(
             // Action Buttons
             TeamFundButton(
                 onClick = {
-                    val amountMinor = MoneyFormatter.toMinorUnits(amountText)
-                    if (amountMinor > 0) {
-                        onSettle(amountMinor, note, adjustmentMode, selectedExpenseId, dateMillis)
-                    }
+                    onSettle(amountMinorPreview, note, adjustmentMode, selectedExpenseId, dateMillis)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                enabled = amountText.isNotEmpty() && !isSaving,
+                enabled = amountMinorPreview > 0L && !isSaving,
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(

@@ -35,8 +35,15 @@
 - 2026-11-26: Fixed per-person split may exceed the expense; the extra goes to the Team Fund as players pay (no schema change). `ExpensesViewModel.saveExpense` blocks overage only for equal split. Add expense shows "Extra to Team Fund"; expense detail shows "Collected from players · Extra to Team Fund". Edit load skips the Team Fund share (player 0L) so it is no longer counted as a selected player. Edits that add or remove players rebuild the shares; paid amounts carry over. New `CalculateTeamBalanceUseCaseTest`.
 - 2026-11-26: Dark theme repainted (`Theme.kt` `DarkColorScheme`, `values-night/colors.xml`). Was near-black blue-grey with a blue secondary; now olive-charcoal neutrals matching light mode: background `#181C16`, cards (`surfaceContainerLow`) `#22271F`, secondary olive `#BFCDA0`. Primary, tertiary and error unchanged.
 - 2026-11-26: `gradle.properties` jvmargs got `-Djava.awt.headless=true` (owner approved) to stop the harmless KSP `ApplicationManager.getApplication() is null` AWT stack trace in build logs.
+- 2026-12-25: Code review (no code changed) and new flow designed, 27 screens, light and dark side by side. Design artifact (the only one, update this link): https://claude.ai/artifact/SVJtMxPvTGFBvcwjGiCjFK
+- 2026-12-25: Payment bugs 1–4 fixed in code (built and unit tested). New `AllocatePaymentsUseCase`, applied in `TeamFundRepositoryImpl.getExpensesFlow` / `getAllExpenseSharesFlow`: general payments, contributions and expenses paid by the player cover their oldest charges and shares first; the Team Fund share of a player-paid expense closes only when that player is paid back. Calculated on read, no schema change, player totals unchanged. Fines are now saved unpaid. Settle sheet starts on "General" with the full amount; Confirm is off at 0. "Settle" on the Team Fund share pays the player who paid. Tests: `AllocatePaymentsUseCaseTest`, one new case in `TeamFundDaoTest`.
+- 2026-12-25: Bugs 5–9 fixed in code (built and unit tested). "Player owes" in expense detail saves a charge; Add/Edit expense keeps input on rotation; Edit match loads by id (any season), keeps former players, and updates fee charges and the automatic ground expense (`chargeMatchFeeToXi`, `createGroundFeeExpenseForMatch` take the previous fee; hand-changed or removed charges are left alone); past matches without a result show "ADD RESULT" under Played; Home activity lists charges; `loadPlayerDetail` keeps one collector. Two new cases in `TeamFundDaoTest`. No schema change.
+- 2026-12-25: Payment rules written in `docs/PAYMENT_RULES.md`. Design artifact updated (same link): new tally-mark icon, splash, welcome, two-step team setup, team switcher, payment detail / change / remove, "How payments work". Design only; app icon and screens unchanged in code.
 
 ## Pending / open decisions
+- New flow design approved by the owner 2026-12-25; not in the app yet (build it only when the owner asks). It is the artifact page "Simple version" (32 screens, 2026-12-25); page "Earlier version" is kept for comparison only. Main changes: three tabs (Team, Matches, History) plus one Add button; Team replaces Home, Players, Funds and Settle, with one-tap "Mark paid" and Undo; History replaces All expenses and Reports; "Finish match" is one form (result, who played, fees); setup is two steps (team, then players); kit, seasons and dues sit in Settings.
+- All 9 bugs of the 2026-12-25 review are fixed in code; debug build and all unit tests pass (2026-12-25); still need a check on a phone. Fines saved before the fix stay paid; correct them by hand.
+- New icon, splash, onboarding and payment screens (artifact, 2026-12-25) await owner approval.
 - Extra-to-fund reaches the fund balance only when players pay their shares; until then it is in "To collect from players".
 - R8 release build not yet run on a device (needs signed build; installing over an existing debug install needs uninstall = data loss).
 - Public privacy policy page (Google Sites) must match the updated in-app text: no notification permission, backup of database and preferences.
@@ -49,6 +56,9 @@
 - Ask before any code change, Gradle file change, or Gradle task.
 - Room `@Upsert` returns -1 when it updates; never use its return value as the id on edit.
 - Player id `0L` = Team Fund (in expense shares and settlement `fromPlayerId`).
+- Paid amounts on shares: `expense_shares.paidAmountMinorUnits` holds only payments linked to that expense. Use `getExpensesFlow` / `getAllExpenseSharesFlow` for what is really open; `getExpenseById` and `getExpensesForMatchFlow` return the stored value.
+- Money behaviour follows `docs/PAYMENT_RULES.md`; change the rule there first, then the code.
+- Owner's saved data must survive every update: never uninstall, never change the schema without a migration and its test, keep the same applicationId and signing key.
 - All money is Long minor units (2 decimals); parse with `MoneyFormatter.toMinorUnits`.
 - No schema change in 2026-11-11 work; DB still version 10.
 - Ground-fee expenses created from a match are found by title prefix `Ground fee — ` (`GROUND_FEE_TITLE_PREFIX`); do not change it without a migration.

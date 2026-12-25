@@ -6,8 +6,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.teamfund.manager.core.datastore.UserPreferencesRepository
 import com.teamfund.manager.core.util.CsvExporter
+import com.teamfund.manager.core.util.DateTimeUtils
 import com.teamfund.manager.domain.model.Expense
+import com.teamfund.manager.domain.model.ExpenseCategory
 import com.teamfund.manager.domain.model.Fine
+import com.teamfund.manager.domain.model.FineReason
 import com.teamfund.manager.domain.model.Match
 import com.teamfund.manager.domain.model.MatchPlayer
 import com.teamfund.manager.domain.model.MatchPlayerStats
@@ -26,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -60,6 +64,13 @@ data class MatchDetailUiState(
     val fines: List<Fine> = emptyList(),
     val settlements: List<Settlement> = emptyList(),
     val currencyCode: String = "USD"
+)
+
+data class MatchEditData(
+    val match: Match,
+    val selectedXi: Set<Long>,
+    val hasFeeCharges: Boolean,
+    val hasGroundExpense: Boolean
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -151,8 +162,8 @@ class MatchesViewModel(
     private fun filterMatches(matches: List<Match>, filter: MatchFilter): List<Match> {
         return when (filter) {
             MatchFilter.ALL -> matches
-            MatchFilter.PLAYED -> matches.filter { it.result != MatchResult.UPCOMING }
-            MatchFilter.UPCOMING -> matches.filter { it.result == MatchResult.UPCOMING }
+            MatchFilter.PLAYED -> matches.filter { it.result != MatchResult.UPCOMING || DateTimeUtils.isBeforeToday(it.date) }
+            MatchFilter.UPCOMING -> matches.filter { it.result == MatchResult.UPCOMING && !DateTimeUtils.isBeforeToday(it.date) }
         }
     }
 
@@ -237,6 +248,7 @@ class MatchesViewModel(
             if (teamId == 0L) return@launch
 
             val existing = matchId?.let { repository.getMatchById(it) }
+            val existingRoster = matchId?.let { repository.getMatchPlayers(it) }.orEmpty()
             val matchToSave = Match(
                 id = matchId ?: 0L,
                 teamId = teamId,
@@ -270,28 +282,46 @@ class MatchesViewModel(
                     }
                 )
             }
+            // Players who left the team are not on the form; keep their place in this match.
+            val formerPlayers = existingRoster.filter { it.playerId !in rosterIds }
             // Saves the match and its roster together; returns the real id on both create and edit.
-            val savedId = repository.saveMatchWithRoster(matchToSave, matchPlayers)
+            val savedId = repository.saveMatchWithRoster(matchToSave, matchPlayers + formerPlayers)
 
-            if (chargeMatchFee && matchFeeMinorUnits > 0L && selectedXiPlayerIds.isNotEmpty()) {
-                repository.chargeMatchFeeToXi(teamId, savedId, matchFeeMinorUnits, selectedXiPlayerIds.toList())
+            if (chargeMatchFee) {
+                repository.chargeMatchFeeToXi(
+                    teamId = teamId,
+                    matchId = savedId,
+                    matchFeeMinorUnits = matchFeeMinorUnits,
+                    selectedPlayerIds = selectedXiPlayerIds.toList(),
+                    previousFeeMinorUnits = existing?.matchFeeMinorUnits ?: 0L,
+                    previousPlayerIds = existingRoster.selectedIds()
+                )
             }
 
             val savedMatch = matchToSave.copy(id = savedId)
             if (createGroundExpense && groundFeeMinorUnits > 0L) {
-                repository.createGroundFeeExpenseForMatch(teamId, savedMatch, _uiState.value.currencyCode)
+                repository.createGroundFeeExpenseForMatch(
+                    teamId, savedMatch, _uiState.value.currencyCode, existing?.groundFeeMinorUnits ?: 0L
+                )
             }
 
             onSuccess()
         }
     }
 
-    suspend fun fetchSelectedXi(matchId: Long): Set<Long> {
-        return repository.getMatchPlayers(matchId)
-            .filter { it.status == MatchPlayerStatus.SELECTED }
-            .map { it.playerId }
-            .toSet()
+    suspend fun fetchMatchForEdit(matchId: Long): MatchEditData? {
+        val match = repository.getMatchById(matchId) ?: return null
+        return MatchEditData(
+            match = match,
+            selectedXi = repository.getMatchPlayers(matchId).selectedIds(),
+            hasFeeCharges = repository.getFinesForMatch(matchId).any { it.reason == FineReason.MATCH_FEE },
+            hasGroundExpense = repository.getExpensesForMatchFlow(matchId).first()
+                .any { it.category == ExpenseCategory.GROUND }
+        )
     }
+
+    private fun List<MatchPlayer>.selectedIds(): Set<Long> =
+        filter { it.status == MatchPlayerStatus.SELECTED }.map { it.playerId }.toSet()
 
     fun savePlayerStats(matchId: Long, stats: List<MatchPlayerStats>, onSaved: () -> Unit = {}) {
         viewModelScope.launch {

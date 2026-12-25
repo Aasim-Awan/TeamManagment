@@ -363,6 +363,56 @@ class TeamFundDaoTest {
     }
 
     @Test
+    fun chargeMatchFeeToXi_onEdit_followsNewFeeAndXiButKeepsHandChanges() = runBlocking {
+        val teamId = seedTeam()
+        val stays = seedPlayer(teamId, "Stays")
+        val leaves = seedPlayer(teamId, "Leaves")
+        val discounted = seedPlayer(teamId, "Discounted")
+        val waived = seedPlayer(teamId, "Waived")
+        val joins = seedPlayer(teamId, "Joins")
+        val matchId = repository.saveMatch(Match(teamId = teamId, opponentName = "Rivals", date = now))
+        val firstXi = listOf(stays, leaves, discounted, waived)
+        repository.chargeMatchFeeToXi(teamId, matchId, 500L, firstXi)
+        val charges = repository.getFinesForMatch(matchId).associateBy { it.playerId }
+        repository.updateFine(charges.getValue(discounted).id, 200L, null, now)
+        repository.deleteFine(charges.getValue(waived).id)
+
+        repository.chargeMatchFeeToXi(
+            teamId, matchId, 700L, listOf(stays, discounted, waived, joins),
+            previousFeeMinorUnits = 500L, previousPlayerIds = firstXi.toSet()
+        )
+
+        assertEquals(
+            mapOf(stays to 700L, discounted to 200L, joins to 700L),
+            repository.getFinesForMatch(matchId).associate { it.playerId to it.amountMinorUnits }
+        )
+    }
+
+    @Test
+    fun groundFeeExpense_onEdit_followsNewFeeAndKeepsPayments() = runBlocking {
+        val teamId = seedTeam()
+        val first = seedPlayer(teamId, "First")
+        seedPlayer(teamId, "Second")
+        val match = Match(teamId = teamId, opponentName = "Rivals", date = now, groundFeeMinorUnits = 1000L)
+        val saved = match.copy(id = repository.saveMatch(match))
+        repository.createGroundFeeExpenseForMatch(teamId, saved, "USD")
+        val expenseId = repository.getExpensesForMatchFlow(saved.id).first().single().id
+        repository.recordPlayerPayment(
+            Settlement(teamId = teamId, fromPlayerId = first, expenseId = expenseId, amountMinorUnits = 500L),
+            shareId = null, expenseId = expenseId
+        )
+
+        repository.createGroundFeeExpenseForMatch(
+            teamId, saved.copy(groundFeeMinorUnits = 1600L), "USD", previousFeeMinorUnits = 1000L
+        )
+
+        val expense = repository.getExpensesForMatchFlow(saved.id).first().single()
+        assertEquals(1600L, expense.amountMinorUnits)
+        assertEquals(listOf(800L, 800L), expense.shares.map { it.shareAmountMinorUnits })
+        assertEquals(500L, expense.shares.first { it.playerId == first }.paidAmountMinorUnits)
+    }
+
+    @Test
     fun deletePaidFine_removesItsSettlement() = runBlocking {
         val teamId = seedTeam()
         val playerId = seedPlayer(teamId)
@@ -512,5 +562,21 @@ class TeamFundDaoTest {
         ).single()
         assertEquals(true, repository.getExpenseById(expenseId)!!.shares.single().isSettled)
         assertEquals(400L, summary.positionMinorUnits)
+    }
+
+    @Test
+    fun generalPayment_showsOnShareAndRevokingReopensIt() = runBlocking {
+        val teamId = seedTeam()
+        val playerId = seedPlayer(teamId)
+        seedSharedExpense(teamId, playerId)
+        val settlementId = repository.recordPlayerPayment(
+            Settlement(teamId = teamId, fromPlayerId = playerId, amountMinorUnits = 1000L),
+            shareId = null, expenseId = null
+        )
+        assertEquals(0L, repository.getAllExpenseSharesFlow(teamId).first().single().remainingAmountMinorUnits)
+
+        repository.deleteSettlement(settlementId)
+
+        assertEquals(1000L, repository.getAllExpenseSharesFlow(teamId).first().single().remainingAmountMinorUnits)
     }
 }

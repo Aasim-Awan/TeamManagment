@@ -147,7 +147,7 @@ fun MatchDetailScreen(
                     )
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        StatusChip(result = match.result)
+                        StatusChip(result = match.result, date = match.date)
 
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(

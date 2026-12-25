@@ -126,7 +126,7 @@ class DashboardViewModel(
                                 noResults = noResults
                             )
 
-                            val upcoming = matches.filter { it.result == MatchResult.UPCOMING }
+                            val upcoming = matches.filter { it.result == MatchResult.UPCOMING && !DateTimeUtils.isBeforeToday(it.date) }
                                 .minByOrNull { it.date }
 
                             val playerMap = players.associateBy { it.id }
@@ -165,7 +165,15 @@ class DashboardViewModel(
                                 )
                             }
 
-                            val allActivities = (expActivities + contribActivities + matchActivities + settlementActivities)
+                            val fineActivities = fines.take(5).map { f ->
+                                ActivityItem.FineActivity(
+                                    id = f.id,
+                                    fine = f,
+                                    playerName = playerMap[f.playerId]?.name ?: "Member"
+                                )
+                            }
+
+                            val allActivities = (expActivities + contribActivities + matchActivities + settlementActivities + fineActivities)
                                 .sortedByDescending { it.timestamp }
                                 .take(10)
 

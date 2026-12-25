@@ -1,7 +1,10 @@
 package com.teamfund.manager.feature.expenses
 
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 
 import com.teamfund.manager.core.designsystem.TeamFundTextField
 import com.teamfund.manager.core.designsystem.TeamFundButton
@@ -71,7 +74,9 @@ fun AddExpenseScreen(
     var notes by rememberSaveable { mutableStateOf("") }
     var selectedDateMillis by rememberSaveable { mutableStateOf(System.currentTimeMillis()) }
 
-    val selectedPlayerIds = remember { mutableStateListOf<Long>() }
+    val selectedPlayerIds = rememberSaveable(
+        saver = listSaver<SnapshotStateList<Long>, Long>(save = { it.toList() }, restore = { it.toMutableStateList() })
+    ) { mutableStateListOf<Long>() }
     var perPersonAmountText by rememberSaveable { mutableStateOf("") }
     var isManualSplit by rememberSaveable { mutableStateOf(false) }
 
@@ -83,9 +88,9 @@ fun AddExpenseScreen(
     var pendingSelectPlayerId by rememberSaveable { mutableStateOf<Long?>(null) }
     var didInitialPlayerSelect by rememberSaveable { mutableStateOf(false) }
 
-    // Load existing expense if editing
+    // Load the expense once when editing, so rotation or a data refresh keeps what was typed.
     LaunchedEffect(expenseId, state.expenses) {
-        if (expenseId != null && state.expenses.isNotEmpty()) {
+        if (expenseId != null && !didInitialPlayerSelect && state.expenses.isNotEmpty()) {
             state.expenses.find { it.id == expenseId }?.let { expense ->
                 title = expense.title
                 selectedCategory = expense.category

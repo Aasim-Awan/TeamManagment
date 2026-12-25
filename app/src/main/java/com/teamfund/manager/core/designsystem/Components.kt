@@ -566,7 +566,7 @@ fun MatchCard(
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                StatusChip(result = match.result)
+                StatusChip(result = match.result, date = match.date)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "vs ${match.opponentName}",
@@ -978,6 +978,7 @@ fun MoneyText(
 @Composable
 fun StatusChip(
     result: MatchResult,
+    date: Long,
     modifier: Modifier = Modifier
 ) {
     val (bgColor, textColor, text) = when (result) {
@@ -985,7 +986,7 @@ fun StatusChip(
         MatchResult.LOST -> Triple(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, "LOST")
         MatchResult.DRAW -> Triple(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurface, "DRAW")
         MatchResult.NO_RESULT -> Triple(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurface, "NO RESULT")
-        MatchResult.UPCOMING -> Triple(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, "UPCOMING")
+        MatchResult.UPCOMING -> Triple(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, if (DateTimeUtils.isBeforeToday(date)) "ADD RESULT" else "UPCOMING")
     }
 
     Surface(

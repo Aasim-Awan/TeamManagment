@@ -197,9 +197,6 @@ interface ExpenseDao {
     @Query("SELECT * FROM expense_shares WHERE playerId = :playerId")
     fun getSharesForPlayerFlow(playerId: Long): Flow<List<ExpenseShareEntity>>
 
-    @Query("SELECT * FROM expense_shares WHERE expenseId IN (SELECT id FROM expenses WHERE teamId = :teamId)")
-    fun getAllSharesForTeamFlow(teamId: Long): Flow<List<ExpenseShareEntity>>
-
     @Query(
         """
         UPDATE expense_shares

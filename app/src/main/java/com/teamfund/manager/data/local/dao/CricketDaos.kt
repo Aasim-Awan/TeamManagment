@@ -96,9 +96,6 @@ interface FineDao {
     @Query("SELECT * FROM fines WHERE id = :fineId")
     suspend fun getFineById(fineId: Long): FineEntity?
 
-    @Query("SELECT COUNT(*) FROM fines WHERE matchId = :matchId AND playerId = :playerId AND reason = :reason")
-    suspend fun countFinesForMatchPlayer(matchId: Long, playerId: Long, reason: FineReason): Int
-
     @Query("DELETE FROM fines WHERE id = :fineId")
     suspend fun deleteFine(fineId: Long)
 }

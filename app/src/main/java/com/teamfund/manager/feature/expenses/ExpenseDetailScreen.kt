@@ -197,7 +197,11 @@ fun ExpenseDetailScreen(
                                 share = share,
                                 currencyCode = state.currencyCode,
                                 onSettleClick = {
-                                    settlingShare = player to share
+                                    // The fund's share is settled by paying back the player who paid the expense.
+                                    val settleWith = if (share.playerId == 0L) {
+                                        state.allPlayers.find { it.id == expense.paidByPlayerId }
+                                    } else player
+                                    settlingShare = settleWith?.let { it to share }
                                 }
                             )
                         }
@@ -282,10 +286,11 @@ fun ExpenseDetailScreen(
     }
     
     settlingShare?.let { (player, share) ->
-        val playerSummary = PlayerFinancialSummary(
-            player = player,
-            unpaidExpenseSharesMinorUnits = share.remainingAmountMinorUnits
-        )
+        val playerSummary = if (share.playerId == 0L) {
+            PlayerFinancialSummary(player = player, netBalanceMinorUnits = share.remainingAmountMinorUnits)
+        } else {
+            PlayerFinancialSummary(player = player, unpaidExpenseSharesMinorUnits = share.remainingAmountMinorUnits)
+        }
         SettleDebtSheet(
             playerSummary = playerSummary,
             currencyCode = state.currencyCode,
@@ -293,15 +298,14 @@ fun ExpenseDetailScreen(
             onDismiss = { settlingShare = null },
             isSaving = isSaving,
             initialExpenseId = expenseId,
-            onSettle = { amount, note, mode, _, date ->
+            onSettle = { amount, note, mode, selectedExpenseId, date ->
                 viewModel.settleAdjustment(
                     date = date,
                     playerId = player.id,
                     mode = mode,
                     amountMinorUnits = amount,
                     note = note,
-                    expenseId = expenseId,
-                    shareId = share.id,
+                    expenseId = selectedExpenseId,
                     onSuccess = { settlingShare = null }
                 )
             }

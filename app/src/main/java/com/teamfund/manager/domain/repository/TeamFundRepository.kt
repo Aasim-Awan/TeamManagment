@@ -34,11 +34,17 @@ interface TeamFundRepository {
     fun getMatchPlayersFlow(matchId: Long): Flow<List<MatchPlayer>>
     suspend fun getMatchPlayers(matchId: Long): List<MatchPlayer>
     suspend fun replaceMatchPlayers(matchId: Long, players: List<MatchPlayer>)
+    /**
+     * Charges each selected player once. When a charged match is edited, unpaid charges that still
+     * equal [previousFeeMinorUnits] follow the new fee and XI; charges changed by hand are left alone.
+     */
     suspend fun chargeMatchFeeToXi(
         teamId: Long,
         matchId: Long,
         matchFeeMinorUnits: Long,
-        selectedPlayerIds: List<Long>
+        selectedPlayerIds: List<Long>,
+        previousFeeMinorUnits: Long = 0L,
+        previousPlayerIds: Set<Long> = emptySet()
     )
 
     fun getSeasonsFlow(teamId: Long): Flow<List<Season>>
@@ -66,8 +72,14 @@ interface TeamFundRepository {
     suspend fun saveDueSchedule(schedule: DueSchedule): Long
     suspend fun generateDueContributions(teamId: Long, scheduleId: Long): Int
 
-    suspend fun createGroundFeeExpenseForMatch(teamId: Long, match: Match, currencyCode: String)
+    suspend fun createGroundFeeExpenseForMatch(
+        teamId: Long,
+        match: Match,
+        currencyCode: String,
+        previousFeeMinorUnits: Long = 0L
+    )
 
+    /** Shares show everything that covers them, including general payments and contributions. */
     fun getExpensesFlow(teamId: Long): Flow<List<Expense>>
     fun getExpensesForMatchFlow(matchId: Long): Flow<List<Expense>>
     suspend fun getExpenseById(expenseId: Long): Expense?

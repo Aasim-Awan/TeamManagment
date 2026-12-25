@@ -5,7 +5,10 @@ import com.teamfund.manager.data.mapper.toDomain
 import com.teamfund.manager.data.mapper.toEntity
 import com.teamfund.manager.domain.model.*
 import com.teamfund.manager.domain.repository.TeamFundRepository
+import com.teamfund.manager.domain.usecase.AllocatePaymentsUseCase
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -30,6 +33,7 @@ class TeamFundRepositoryImpl(
     private val fineDao = database.fineDao()
     private val inventoryDao = database.inventoryDao()
     private val dueScheduleDao = database.dueScheduleDao()
+    private val allocatePayments = AllocatePaymentsUseCase()
 
     override fun getActiveTeamFlow(activeTeamId: Long?): Flow<Team?> {
         return if (activeTeamId != null) {
@@ -161,7 +165,13 @@ class TeamFundRepositoryImpl(
     }
 
     override fun getExpensesFlow(teamId: Long): Flow<List<Expense>> {
-        return expenseDao.getExpensesWithSharesForTeamFlow(teamId).map { list -> list.map { it.toDomain() } }
+        return combine(
+            expenseDao.getExpensesWithSharesForTeamFlow(teamId).map { list -> list.map { it.toDomain() } },
+            getContributionsFlow(teamId),
+            getSettlementsFlow(teamId),
+            getFinesForTeamFlow(teamId),
+            allocatePayments::execute
+        )
     }
 
     override fun getExpensesForMatchFlow(matchId: Long): Flow<List<Expense>> {
@@ -213,7 +223,7 @@ class TeamFundRepositoryImpl(
     }
 
     override fun getAllExpenseSharesFlow(teamId: Long): Flow<List<ExpenseShare>> {
-        return expenseDao.getAllSharesForTeamFlow(teamId).map { list -> list.map { it.toDomain() } }
+        return getExpensesFlow(teamId).map { expenses -> expenses.flatMap { it.shares } }
     }
 
     override fun getContributionsFlow(teamId: Long): Flow<List<Contribution>> {
@@ -347,13 +357,26 @@ class TeamFundRepositoryImpl(
         teamId: Long,
         matchId: Long,
         matchFeeMinorUnits: Long,
-        selectedPlayerIds: List<Long>
+        selectedPlayerIds: List<Long>,
+        previousFeeMinorUnits: Long,
+        previousPlayerIds: Set<Long>
     ) {
-        if (matchFeeMinorUnits <= 0L || selectedPlayerIds.isEmpty()) return
         database.withTransaction {
+            val charges = fineDao.getFinesForMatch(matchId).filter { it.reason == FineReason.MATCH_FEE }
+            charges.filter { it.settlementId == null && it.amountMinorUnits == previousFeeMinorUnits }.forEach { charge ->
+                if (matchFeeMinorUnits <= 0L || charge.playerId !in selectedPlayerIds) {
+                    fineDao.deleteFine(charge.id)
+                } else if (matchFeeMinorUnits != previousFeeMinorUnits) {
+                    fineDao.insertFine(charge.copy(amountMinorUnits = matchFeeMinorUnits))
+                }
+            }
+            if (matchFeeMinorUnits <= 0L) return@withTransaction
+
             selectedPlayerIds.forEach { playerId ->
                 // Never charge the same player twice for one match (e.g. when the match is edited).
-                if (fineDao.countFinesForMatchPlayer(matchId, playerId, FineReason.MATCH_FEE) > 0) return@forEach
+                if (charges.any { it.playerId == playerId }) return@forEach
+                // The match was charged before without this player: the owner removed that charge.
+                if (charges.isNotEmpty() && playerId in previousPlayerIds) return@forEach
                 fineDao.insertFine(
                     Fine(
                         teamId = teamId,
@@ -517,10 +540,41 @@ class TeamFundRepositoryImpl(
         return next.toInstant().toEpochMilli()
     }
 
-    override suspend fun createGroundFeeExpenseForMatch(teamId: Long, match: Match, currencyCode: String) {
+    /** Moves the automatic ground-fee expense to the new fee, unless its amount or split was changed by hand. */
+    private suspend fun updateGroundFeeExpense(match: Match, previousFeeMinorUnits: Long) {
+        val expense = getExpensesForMatchFlow(match.id).first().firstOrNull {
+            it.category == ExpenseCategory.GROUND &&
+                it.title.startsWith(GROUND_FEE_TITLE_PREFIX) &&
+                it.amountMinorUnits == previousFeeMinorUnits
+        } ?: return
+        val shares = expense.shares
+        if (shares.isEmpty() || shares.any { it.playerId == 0L }) return
+        // An equal split differs only by the remainder, which is smaller than the number of players.
+        val amounts = shares.map { it.shareAmountMinorUnits }
+        if (amounts.max() - amounts.min() >= shares.size) return
+
+        val perPlayer = match.groundFeeMinorUnits / shares.size
+        val remainder = match.groundFeeMinorUnits % shares.size
+        saveExpenseWithShares(
+            expense.copy(amountMinorUnits = match.groundFeeMinorUnits),
+            shares.mapIndexed { index, share ->
+                share.copy(shareAmountMinorUnits = perPlayer + if (index == 0) remainder else 0L)
+            }
+        )
+    }
+
+    override suspend fun createGroundFeeExpenseForMatch(
+        teamId: Long,
+        match: Match,
+        currencyCode: String,
+        previousFeeMinorUnits: Long
+    ) {
         if (match.groundFeeMinorUnits <= 0L || match.id <= 0L) return
         // Only one ground-fee expense per match, so re-saving a match does not charge again.
-        if (expenseDao.countExpensesForMatch(match.id, ExpenseCategory.GROUND) > 0) return
+        if (expenseDao.countExpensesForMatch(match.id, ExpenseCategory.GROUND) > 0) {
+            if (match.groundFeeMinorUnits != previousFeeMinorUnits) updateGroundFeeExpense(match, previousFeeMinorUnits)
+            return
+        }
         val players = playerDao.getActivePlayersForTeam(teamId)
         if (players.isEmpty()) return
         val perPlayer = match.groundFeeMinorUnits / players.size

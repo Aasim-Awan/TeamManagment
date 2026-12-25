@@ -98,9 +98,10 @@ fun AddMatchScreen(
         }
     }
 
-    LaunchedEffect(matchId, state.matches) {
-        if (isEdit && !didLoadEdit) {
-            state.matches.find { it.id == matchId }?.let {
+    LaunchedEffect(matchId, state.isLoading) {
+        if (matchId != null && isEdit && !didLoadEdit && !state.isLoading) {
+            // Read by id: the match list only holds the active season.
+            viewModel.fetchMatchForEdit(matchId)?.let { (it, xi, hasFeeCharges, hasGroundExpense) ->
                 opponentName = it.opponentName
                 venue = it.venue ?: ""
                 selectedResult = it.result
@@ -113,14 +114,11 @@ fun AddMatchScreen(
                 groundFeeText = MoneyFormatter.fromMinorUnits(it.groundFeeMinorUnits)
                 tossWinner = it.tossWinner.orEmpty()
                 playerOfTheMatchId = it.playerOfTheMatchId
+                selectedXi = xi
+                chargeMatchFee = hasFeeCharges
+                createGroundExpense = hasGroundExpense
                 didLoadEdit = true
             }
-        }
-    }
-
-    LaunchedEffect(matchId) {
-        if (isEdit && matchId != null) {
-            selectedXi = viewModel.fetchSelectedXi(matchId)
         }
     }
 
