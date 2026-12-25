@@ -1,406 +1,416 @@
 package com.teamfund.manager.feature.team
 
-import com.teamfund.manager.core.common.SaveGuard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.teamfund.manager.core.common.SaveGuard
 import com.teamfund.manager.core.datastore.UserPreferencesRepository
 import com.teamfund.manager.domain.model.Contribution
-import com.teamfund.manager.domain.model.PlayerSafeDeleteOutcome
+import com.teamfund.manager.domain.model.CricketRole
+import com.teamfund.manager.domain.model.DuePeriod
+import com.teamfund.manager.domain.model.DueSchedule
 import com.teamfund.manager.domain.model.Expense
 import com.teamfund.manager.domain.model.ExpenseShare
-import com.teamfund.manager.domain.model.Player
-import com.teamfund.manager.domain.model.PlayerFinancialSummary
-import com.teamfund.manager.domain.model.PlayerRole
 import com.teamfund.manager.domain.model.Fine
 import com.teamfund.manager.domain.model.FineReason
+import com.teamfund.manager.domain.model.Match
+import com.teamfund.manager.domain.model.Player
+import com.teamfund.manager.domain.model.PlayerRole
+import com.teamfund.manager.domain.model.PlayerSafeDeleteOutcome
+import com.teamfund.manager.domain.model.Season
 import com.teamfund.manager.domain.model.Settlement
-import com.teamfund.manager.domain.model.SettleAdjustmentMode
 import com.teamfund.manager.domain.model.SettlementAdjustmentKind
+import com.teamfund.manager.domain.model.SportType
+import com.teamfund.manager.domain.model.Team
 import com.teamfund.manager.domain.repository.TeamFundRepository
+import com.teamfund.manager.domain.usecase.AllocatePaymentsUseCase
+import com.teamfund.manager.domain.usecase.CalculateExpenseSharesUseCase
 import com.teamfund.manager.domain.usecase.CalculatePlayerBalancesUseCase
+import com.teamfund.manager.domain.usecase.CalculateTeamBalanceUseCase
+import com.teamfund.manager.domain.usecase.ImportCsvUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.collectLatest
+import java.time.LocalDate
+import java.time.ZoneId
 
-data class TeamRosterUiState(
-    val isLoading: Boolean = true,
-    val playerSummaries: List<PlayerFinancialSummary> = emptyList(),
-    val currencyCode: String = "USD",
-    val activeTeamId: Long = 0L
-)
+/** Shown at the bottom of any screen; [undo] takes the action back. */
+class AppMessage(val text: String, val undo: (suspend () -> Unit)? = null)
 
-data class PlayerDetailUiState(
-    val isLoading: Boolean = true,
-    val summary: PlayerFinancialSummary? = null,
-    val contributions: List<Contribution> = emptyList(),
-    val expenseShares: List<ExpenseShare> = emptyList(),
-    val expensesMap: Map<Long, Expense> = emptyMap(),
-    val expenses: List<Expense> = emptyList(),
-    val settlements: List<Settlement> = emptyList(),
-    val fines: List<Fine> = emptyList(),
-    val currencyCode: String = "USD",
-    val activeTeamId: Long = 0L
-)
-
+/** The open team and every change to its players and money. One instance is shared by all screens. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TeamViewModel(
     private val repository: TeamFundRepository,
-    private val userPreferencesRepository: UserPreferencesRepository,
-    private val calculatePlayerBalancesUseCase: CalculatePlayerBalancesUseCase
+    private val preferences: UserPreferencesRepository
 ) : ViewModel() {
 
-    private val _rosterState = MutableStateFlow(TeamRosterUiState())
-    val rosterState: StateFlow<TeamRosterUiState> = _rosterState.asStateFlow()
-
-    private val _detailState = MutableStateFlow(PlayerDetailUiState())
-    val detailState: StateFlow<PlayerDetailUiState> = _detailState.asStateFlow()
-    private var detailJob: Job? = null
+    private val calculateBalances = CalculatePlayerBalancesUseCase()
+    private val calculateTeamBalance = CalculateTeamBalanceUseCase()
+    private val calculateShares = CalculateExpenseSharesUseCase()
+    private val allocatePayments = AllocatePaymentsUseCase()
 
     private val saveGuard = SaveGuard()
     val isSaving: StateFlow<Boolean> = saveGuard.isSaving
 
-    init {
-        loadRoster()
+    private val messageChannel = Channel<AppMessage>(Channel.CONFLATED)
+    val messages: Flow<AppMessage> = messageChannel.receiveAsFlow()
+
+    val state: StateFlow<TeamState> =
+        combine(preferences.activeTeamIdFlow, repository.getAllTeamsFlow()) { activeId, teams ->
+            (teams.find { it.id == activeId } ?: teams.find { it.isActive } ?: teams.firstOrNull()) to teams
+        }.flatMapLatest { (team, teams) ->
+            if (team == null) flowOf(TeamState(isLoading = false)) else teamFlow(team, teams)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, TeamState())
+
+    @Suppress("UNCHECKED_CAST")
+    private fun teamFlow(team: Team, teams: List<Team>): Flow<TeamState> = combine(
+        repository.getAllPlayersFlow(team.id),
+        repository.getExpensesFlow(team.id),
+        repository.getContributionsFlow(team.id),
+        repository.getSettlementsFlow(team.id),
+        repository.getFinesForTeamFlow(team.id),
+        repository.getMatchesFlow(team.id),
+        repository.getSeasonsFlow(team.id),
+        repository.getDueSchedulesFlow(team.id)
+    ) { flows: Array<Any> ->
+        val players = flows[0] as List<Player>
+        val expenses = flows[1] as List<Expense>
+        val contributions = flows[2] as List<Contribution>
+        val settlements = flows[3] as List<Settlement>
+        val fines = flows[4] as List<Fine>
+        val summaries = calculateBalances.execute(
+            players, contributions, expenses, expenses.flatMap { it.shares }, settlements, fines
+        )
+        TeamState(
+            isLoading = false,
+            team = team,
+            teams = teams,
+            players = players,
+            summaries = summaries,
+            finance = calculateTeamBalance.execute(contributions, expenses, settlements, summaries),
+            expenses = expenses,
+            contributions = contributions,
+            settlements = settlements,
+            fines = fines,
+            openFines = allocatePayments.openFines(expenses, contributions, settlements, fines),
+            matches = flows[5] as List<Match>,
+            seasons = flows[6] as List<Season>,
+            dueSchedules = flows[7] as List<DueSchedule>
+        )
     }
 
-    private fun loadRoster() {
-        viewModelScope.launch {
-            userPreferencesRepository.activeTeamIdFlow
-                .flatMapLatest { activeId -> repository.getActiveTeamFlow(activeId) }
-                .collectLatest { activeTeam ->
-                    if (activeTeam == null) {
-                        _rosterState.value = TeamRosterUiState(isLoading = false)
-                        return@collectLatest
-                    }
-
-                    val teamId = activeTeam.id
-                    combine(
-                        repository.getAllPlayersFlow(teamId),
-                        repository.getContributionsFlow(teamId),
-                        repository.getExpensesFlow(teamId),
-                        repository.getAllExpenseSharesFlow(teamId),
-                        repository.getSettlementsFlow(teamId),
-                        repository.getFinesForTeamFlow(teamId)
-                    ) { flows: Array<Any> ->
-                        val players = flows[0] as List<Player>
-                        val contribs = flows[1] as List<Contribution>
-                        val expenses = flows[2] as List<Expense>
-                        val shares = flows[3] as List<ExpenseShare>
-                        val settlements = flows[4] as List<Settlement>
-                        val fines = flows[5] as List<Fine>
-                        val summaries = calculatePlayerBalancesUseCase.execute(
-                            players = players,
-                            contributions = contribs,
-                            expenses = expenses,
-                            expenseShares = shares,
-                            settlements = settlements,
-                            fines = fines
-                        )
-
-                        TeamRosterUiState(
-                            isLoading = false,
-                            playerSummaries = summaries,
-                            currencyCode = activeTeam.currencyCode,
-                            activeTeamId = teamId
-                        )
-                    }.collect { newState ->
-                        _rosterState.value = newState
-                    }
-                }
-        }
+    private fun say(text: String, undo: (suspend () -> Unit)? = null) {
+        messageChannel.trySend(AppMessage(text, undo))
     }
 
-    fun loadPlayerDetail(playerId: Long) {
-        // One collector only: returning to the screen used to stack a new one each time.
-        detailJob?.cancel()
-        detailJob = viewModelScope.launch {
-            if (_detailState.value.summary?.player?.id != playerId) {
-                _detailState.value = PlayerDetailUiState(isLoading = true)
+    // ---- Money ----
+
+    /**
+     * Money a player gave the team. With nothing to pay it is saved as money up front, so it can be
+     * exported and imported again as a contribution.
+     */
+    fun playerPaid(
+        playerId: Long,
+        amountMinorUnits: Long,
+        expenseId: Long? = null,
+        date: Long = System.currentTimeMillis(),
+        note: String? = null,
+        onSaved: () -> Unit = {}
+    ) {
+        saveGuard.launch(viewModelScope) {
+            val current = state.value
+            val team = current.team ?: return@launch
+            val summary = current.summary(playerId) ?: return@launch
+            if (amountMinorUnits <= 0L) return@launch
+            val undo: suspend () -> Unit
+            if (summary.amountTeamShouldCollectMinorUnits > 0L || expenseId != null) {
+                val id = repository.recordPlayerPayment(
+                    Settlement(
+                        teamId = team.id, date = date, fromPlayerId = playerId, expenseId = expenseId,
+                        amountMinorUnits = amountMinorUnits, note = note
+                    ),
+                    shareId = null, expenseId = expenseId
+                )
+                undo = { repository.deleteSettlement(id) }
+                // Hold the guard until the totals show this payment, so a second tap cannot pay twice.
+                state.first { s -> s.team?.id != team.id || s.settlements.any { it.id == id } }
+            } else {
+                val id = repository.addContribution(
+                    Contribution(teamId = team.id, playerId = playerId, amountMinorUnits = amountMinorUnits, date = date, notes = note)
+                )
+                undo = { repository.deleteContribution(id) }
+                state.first { s -> s.team?.id != team.id || s.contributions.any { it.id == id } }
             }
-
-            userPreferencesRepository.activeTeamIdFlow
-                .flatMapLatest { activeId -> repository.getActiveTeamFlow(activeId) }
-                .collectLatest { activeTeam ->
-                    if (activeTeam == null) return@collectLatest
-
-                    val teamId = activeTeam.id
-                    combine(
-                        combine(
-                            repository.getAllPlayersFlow(teamId),
-                            repository.getContributionsFlow(teamId),
-                            repository.getExpensesFlow(teamId),
-                            repository.getAllExpenseSharesFlow(teamId),
-                            repository.getSettlementsFlow(teamId),
-                            repository.getFinesForTeamFlow(teamId),
-                        ) { flows: Array<Any> ->
-                            TeamFinanceBundle(
-                                players = flows[0] as List<Player>,
-                                contributions = flows[1] as List<Contribution>,
-                                expenses = flows[2] as List<Expense>,
-                                expenseShares = flows[3] as List<ExpenseShare>,
-                                settlements = flows[4] as List<Settlement>,
-                                fines = flows[5] as List<Fine>
-                            )
-                        },
-                        combine(
-                            repository.getContributionsForPlayerFlow(playerId),
-                            repository.getSettlementsForPlayerFlow(playerId),
-                            repository.getFinesForPlayerFlow(playerId),
-                            ::Triple
-                        )
-                    ) { teamFinance, (playerContribs, playerSettlements, playerFines) ->
-                        val players = teamFinance.players
-                        val contribs = teamFinance.contributions
-                        val expenses = teamFinance.expenses
-                        val shares = teamFinance.expenseShares
-                        val settlements = teamFinance.settlements
-                        val fines = teamFinance.fines
-                        val summaries = calculatePlayerBalancesUseCase.execute(
-                            players = players,
-                            contributions = contribs,
-                            expenses = expenses,
-                            expenseShares = shares,
-                            settlements = settlements,
-                            fines = fines
-                        )
-
-                        val playerSummary = summaries.find { it.player.id == playerId }
-                        val playerShares = shares.filter { it.playerId == playerId }
-                        val expMap = expenses.associateBy { it.id }
-
-                        PlayerDetailUiState(
-                            isLoading = false,
-                            summary = playerSummary,
-                            contributions = playerContribs,
-                            expenseShares = playerShares,
-                            expensesMap = expMap,
-                            expenses = expenses.sortedByDescending { it.date },
-                            settlements = playerSettlements,
-                            fines = playerFines,
-                            currencyCode = activeTeam.currencyCode,
-                            activeTeamId = teamId
-                        )
-                    }.collect { newState ->
-                        _detailState.value = newState
-                    }
-                }
+            say("${summary.player.firstName} paid ${current.money(amountMinorUnits)}", undo)
+            onSaved()
         }
     }
 
-    fun addOrUpdatePlayer(
+    fun payPlayerBack(
+        playerId: Long,
+        amountMinorUnits: Long,
+        date: Long = System.currentTimeMillis(),
+        note: String? = null,
+        onSaved: () -> Unit
+    ) {
+        saveGuard.launch(viewModelScope) {
+            val current = state.value
+            val team = current.team ?: return@launch
+            if (amountMinorUnits <= 0L) return@launch
+            val id = repository.addSettlement(
+                Settlement(
+                    teamId = team.id, date = date, fromPlayerId = 0L, toPlayerId = playerId, amountMinorUnits = amountMinorUnits,
+                    adjustmentKind = SettlementAdjustmentKind.TEAM_TO_PLAYER, note = note
+                )
+            )
+            say("Paid ${current.playerName(playerId)} ${current.money(amountMinorUnits)}") { repository.deleteSettlement(id) }
+            onSaved()
+        }
+    }
+
+    fun addCharge(playerId: Long, reason: FineReason, amountMinorUnits: Long, note: String?, paidNow: Boolean, onSaved: () -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            val current = state.value
+            val team = current.team ?: return@launch
+            if (amountMinorUnits <= 0L) return@launch
+            val id = repository.addFineWithSettlement(
+                Fine(teamId = team.id, playerId = playerId, amountMinorUnits = amountMinorUnits, reason = reason, note = note),
+                recordPayment = paidNow
+            )
+            say("${current.money(amountMinorUnits)} charge added") { repository.deleteFine(id) }
+            onSaved()
+        }
+    }
+
+    fun updateRecord(record: MoneyRecord, amountMinorUnits: Long, note: String?, date: Long, onSaved: () -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            if (amountMinorUnits <= 0L) return@launch
+            when (record.kind) {
+                RecordKind.PAYMENT -> repository.updateSettlement(record.id, amountMinorUnits, note, date)
+                RecordKind.CONTRIBUTION -> repository.updateContribution(record.id, amountMinorUnits, note, date)
+                RecordKind.CHARGE -> repository.updateFine(record.id, amountMinorUnits, note, date)
+            }
+            onSaved()
+        }
+    }
+
+    fun removeRecord(record: MoneyRecord, onRemoved: () -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            when (record.kind) {
+                RecordKind.PAYMENT -> repository.deleteSettlement(record.id)
+                RecordKind.CONTRIBUTION -> repository.deleteContribution(record.id)
+                RecordKind.CHARGE -> repository.deleteFine(record.id)
+            }
+            say(if (record.kind == RecordKind.CHARGE) "Charge removed" else "Payment removed")
+            onRemoved()
+        }
+    }
+
+    fun chargeDues(schedule: DueSchedule) {
+        saveGuard.launch(viewModelScope) {
+            val current = state.value
+            val charged = repository.generateDueContributions(schedule.teamId, schedule.id)
+            if (charged > 0) say("${count(charged, "player")} charged ${current.money(schedule.amountMinorUnits)}")
+        }
+    }
+
+    // ---- Expenses ----
+
+    /** [amountEach] charges every selected player that fixed amount instead of an equal share. */
+    fun saveExpense(expense: Expense, playerIds: List<Long>, amountEach: Long?, onSaved: (Long) -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            val team = state.value.team ?: return@launch
+            if (expense.amountMinorUnits <= 0L) return@launch
+            val shares = if (amountEach != null) {
+                calculateShares.executeManual(expense.id, playerIds.associateWith { amountEach })
+            } else {
+                calculateShares.execute(expense.id, expense.amountMinorUnits, playerIds)
+            }
+            // Whatever the players do not cover is the team fund's own share. A fixed amount may add up
+            // to more than the expense; the extra reaches the fund as players pay.
+            val rest = expense.amountMinorUnits - shares.sumOf { it.shareAmountMinorUnits }
+            val fundPaid = expense.paidByPlayerId == null
+            val fundShare = ExpenseShare(
+                expenseId = expense.id,
+                playerId = 0L,
+                shareAmountMinorUnits = rest,
+                // When a player paid the shop, the team still owes them this part.
+                paidAmountMinorUnits = if (fundPaid) rest else 0L,
+                isSettled = fundPaid,
+                settledAt = if (fundPaid) System.currentTimeMillis() else null
+            )
+            val id = repository.saveExpenseWithShares(
+                expense.copy(teamId = team.id, currencyCode = team.currencyCode),
+                if (rest > 0L) shares + fundShare else shares
+            )
+            onSaved(id)
+        }
+    }
+
+    fun deleteExpense(expenseId: Long, onDeleted: () -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            repository.deleteExpense(expenseId)
+            say("Expense removed")
+            onDeleted()
+        }
+    }
+
+    // ---- Players and teams ----
+
+    fun savePlayer(
         playerId: Long?,
         name: String,
         role: PlayerRole,
-        cricketRole: com.teamfund.manager.domain.model.CricketRole,
+        cricketRole: CricketRole,
         phoneNumber: String?,
-        onSuccess: () -> Unit,
-        onDuplicateExisting: (Player) -> Unit = {}
+        onSaved: () -> Unit,
+        onDuplicate: (Player) -> Unit
     ) {
         saveGuard.launch(viewModelScope) {
-            val teamId = _rosterState.value.activeTeamId
-            if (teamId == 0L) return@launch
-
-            val trimmedName = name.trim()
-            val existing = if (playerId != null && playerId > 0L) repository.getPlayerById(playerId) else null
-            val player = Player(
-                id = playerId ?: 0L,
-                teamId = teamId,
-                name = trimmedName,
-                role = role,
-                cricketRole = cricketRole,
-                phoneNumber = phoneNumber,
-                avatarUri = existing?.avatarUri,
-                isActive = existing?.isActive ?: true,
-                joinedAt = existing?.joinedAt ?: System.currentTimeMillis(),
-                createdAt = existing?.createdAt ?: System.currentTimeMillis(),
-                updatedAt = System.currentTimeMillis()
-            )
-
-            if (playerId == null || playerId == 0L) {
-                val duplicate = repository.findPlayerByName(teamId, trimmedName)
-                if (duplicate != null) {
-                    onDuplicateExisting(duplicate)
+            val team = state.value.team ?: return@launch
+            val trimmed = name.trim()
+            if (trimmed.isEmpty()) return@launch
+            val existing = playerId?.let { repository.getPlayerById(it) }
+            if (existing != null) {
+                repository.updatePlayer(
+                    existing.copy(name = trimmed, role = role, cricketRole = cricketRole, phoneNumber = phoneNumber, updatedAt = System.currentTimeMillis())
+                )
+            } else {
+                repository.findPlayerByName(team.id, trimmed)?.let { duplicate ->
+                    onDuplicate(duplicate)
                     return@launch
                 }
-                repository.addPlayer(player)
-            } else {
-                repository.updatePlayer(player)
+                repository.addPlayer(Player(teamId = team.id, name = trimmed, role = role, cricketRole = cricketRole, phoneNumber = phoneNumber))
             }
-            onSuccess()
+            onSaved()
         }
     }
 
-    fun reactivatePlayer(playerId: Long, onSuccess: () -> Unit = {}) {
-        viewModelScope.launch {
-            repository.reactivatePlayer(playerId)
-            onSuccess()
-        }
-    }
-
-    /** Deletes a player with no records; deactivates one with history (see [TeamFundRepository.deletePlayerSafely]). */
-    fun removePlayer(playerId: Long, onDone: (PlayerSafeDeleteOutcome) -> Unit) {
-        viewModelScope.launch {
-            onDone(repository.deletePlayerSafely(playerId))
-        }
-    }
-
-    fun deactivatePlayer(playerId: Long, onSuccess: () -> Unit) {
-        viewModelScope.launch {
-            repository.deactivatePlayer(playerId)
-            onSuccess()
-        }
-    }
-
-    fun deleteContribution(contributionId: Long) {
-        viewModelScope.launch {
-            repository.deleteContribution(contributionId)
-        }
-    }
-
-    fun deleteSettlement(settlementId: Long) {
-        viewModelScope.launch {
-            repository.deleteSettlement(settlementId)
-        }
-    }
-
-    fun settleAdjustment(
-        playerId: Long,
-        mode: SettleAdjustmentMode,
-        amountMinorUnits: Long,
-        note: String?,
-        expenseId: Long?,
-        date: Long = System.currentTimeMillis(),
-        onSuccess: () -> Unit
-    ) {
+    /** A player with records is kept as a former player, so nothing they owe or paid is lost. */
+    fun playerLeft(player: Player, onDone: () -> Unit) {
         saveGuard.launch(viewModelScope) {
-            val teamId = _detailState.value.activeTeamId
-            if (teamId == 0L || amountMinorUnits <= 0L) return@launch
-
-            when (mode) {
-                SettleAdjustmentMode.PLAYER_OWES -> {
-                    repository.addFine(
-                        Fine(
-                            teamId = teamId,
-                            date = date,
-                            playerId = playerId,
-                            amountMinorUnits = amountMinorUnits,
-                            reason = FineReason.CHARGE,
-                            note = note ?: "Charge"
-                        )
-                    )
-                }
-                SettleAdjustmentMode.PLAYER_PAID -> {
-                    val settlement = Settlement(
-                        teamId = teamId,
-                        date = date,
-                        fromPlayerId = playerId,
-                        toPlayerId = null,
-                        expenseId = expenseId,
-                        amountMinorUnits = amountMinorUnits,
-                        adjustmentKind = SettlementAdjustmentKind.PLAYER_TO_TEAM,
-                        note = note ?: "Balance adjustment"
-                    )
-                    repository.recordPlayerPayment(settlement, shareId = null, expenseId = expenseId)
-                }
-                SettleAdjustmentMode.TEAM_PAID_PLAYER -> {
-                    val settlement = Settlement(
-                        teamId = teamId,
-                        date = date,
-                        fromPlayerId = 0L,
-                        toPlayerId = playerId,
-                        expenseId = expenseId,
-                        amountMinorUnits = amountMinorUnits,
-                        adjustmentKind = SettlementAdjustmentKind.TEAM_TO_PLAYER,
-                        note = note ?: "Balance adjustment"
-                    )
-                    repository.addSettlement(settlement)
-                }
+            when (repository.deletePlayerSafely(player.id)) {
+                PlayerSafeDeleteOutcome.HARD_DELETED -> say("${player.firstName} removed")
+                PlayerSafeDeleteOutcome.DEACTIVATED_HAS_HISTORY ->
+                    say("${player.firstName} moved to former players") { repository.reactivatePlayer(player.id) }
             }
-            onSuccess()
+            onDone()
         }
     }
 
-    fun addCharge(playerId: Long, amountMinorUnits: Long, note: String?) {
-        viewModelScope.launch {
-            val teamId = _detailState.value.activeTeamId
-            if (teamId == 0L || amountMinorUnits <= 0L) return@launch
-            repository.addFine(
-                Fine(
-                    teamId = teamId,
-                    playerId = playerId,
-                    amountMinorUnits = amountMinorUnits,
-                    reason = FineReason.CHARGE,
-                    note = note
+    fun playerReturned(playerId: Long, onDone: () -> Unit = {}) {
+        saveGuard.launch(viewModelScope) {
+            repository.reactivatePlayer(playerId)
+            onDone()
+        }
+    }
+
+    fun createTeam(name: String, sport: SportType, currencyCode: String, playerNames: List<String>, onCreated: () -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            if (name.isBlank()) return@launch
+            val id = repository.createTeamWithPlayers(Team(name = name.trim(), sport = sport, currencyCode = currencyCode), playerNames)
+            openTeam(id)
+            // Leave the form only once the new team is on screen behind it.
+            state.first { it.team?.id == id }
+            onCreated()
+        }
+    }
+
+    fun switchTeam(teamId: Long) {
+        viewModelScope.launch { openTeam(teamId) }
+    }
+
+    private suspend fun openTeam(teamId: Long) {
+        preferences.setActiveTeamId(teamId)
+        repository.setActiveTeam(teamId)
+    }
+
+    fun undo(message: AppMessage) {
+        viewModelScope.launch { message.undo?.invoke() }
+    }
+
+    // ---- Settings ----
+
+    val themeMode: Flow<String> = preferences.themeModeFlow
+
+    fun setThemeMode(mode: String) {
+        viewModelScope.launch { preferences.setThemeMode(mode) }
+    }
+
+    fun setCurrency(code: String) {
+        viewModelScope.launch { state.value.team?.let { repository.updateTeam(it.copy(currencyCode = code)) } }
+    }
+
+    fun startSeason(name: String, onSaved: () -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            val team = state.value.team ?: return@launch
+            if (name.isBlank()) return@launch
+            val id = repository.saveSeason(
+                Season(teamId = team.id, name = name.trim(), startDate = System.currentTimeMillis(), isActive = false)
+            )
+            repository.setActiveSeason(team.id, id)
+            onSaved()
+        }
+    }
+
+    fun switchSeason(season: Season) {
+        viewModelScope.launch { repository.setActiveSeason(season.teamId, season.id) }
+    }
+
+    /** Due from the 1st of this month, so the Team tab asks right away and then on every 1st. */
+    fun addMonthlyDues(name: String, amountMinorUnits: Long, onSaved: () -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            val team = state.value.team ?: return@launch
+            if (name.isBlank() || amountMinorUnits <= 0L) return@launch
+            val firstOfMonth = LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            repository.saveDueSchedule(
+                DueSchedule(
+                    teamId = team.id, name = name.trim(), amountMinorUnits = amountMinorUnits,
+                    period = DuePeriod.MONTHLY, nextDueDate = firstOfMonth
                 )
             )
+            onSaved()
         }
     }
 
-    fun deleteFine(fineId: Long) {
-        viewModelScope.launch {
-            repository.deleteFine(fineId)
-        }
-    }
-
-    fun addFine(
-        playerId: Long,
-        amountMinorUnits: Long,
-        reason: FineReason,
-        note: String?,
-        recordPayment: Boolean
-    ) {
-        viewModelScope.launch {
-            val teamId = _detailState.value.activeTeamId
-            if (teamId == 0L || amountMinorUnits <= 0L) return@launch
-            repository.addFineWithSettlement(
-                Fine(
-                    teamId = teamId,
-                    playerId = playerId,
-                    amountMinorUnits = amountMinorUnits,
-                    reason = reason,
-                    note = note
-                ),
-                recordPayment = recordPayment
+    /** [csv] is null when the chosen file could not be read. */
+    fun importCsv(csv: String?, expenses: Boolean) {
+        saveGuard.launch(viewModelScope) {
+            val team = state.value.team ?: return@launch
+            if (csv == null) {
+                say("That file could not be read")
+                return@launch
+            }
+            val importer = ImportCsvUseCase(repository)
+            say(
+                if (expenses) importer.importExpenses(team.id, team.currencyCode, csv).message("expenses (splits are not in the file)")
+                else importer.importContributions(team.id, csv).message("payments")
             )
         }
     }
 
-    private data class TeamFinanceBundle(
-        val players: List<Player>,
-        val contributions: List<Contribution>,
-        val expenses: List<Expense>,
-        val expenseShares: List<ExpenseShare>,
-        val settlements: List<Settlement>,
-        val fines: List<Fine>
-    )
-
-    fun updateContribution(contributionId: Long, amountMinorUnits: Long, notes: String?, date: Long) {
-        viewModelScope.launch { repository.updateContribution(contributionId, amountMinorUnits, notes, date) }
-    }
-
-    fun updateSettlement(settlementId: Long, amountMinorUnits: Long, note: String?, date: Long) {
-        viewModelScope.launch { repository.updateSettlement(settlementId, amountMinorUnits, note, date) }
-    }
-
-    fun updateFine(fineId: Long, amountMinorUnits: Long, note: String?, date: Long) {
-        viewModelScope.launch { repository.updateFine(fineId, amountMinorUnits, note, date) }
+    fun deleteEverything(onDone: () -> Unit) {
+        saveGuard.launch(viewModelScope) {
+            repository.clearAllData()
+            preferences.clearActiveTeamId()
+            onDone()
+        }
     }
 
     class Factory(
         private val repository: TeamFundRepository,
-        private val userPreferencesRepository: UserPreferencesRepository,
-        private val calculatePlayerBalancesUseCase: CalculatePlayerBalancesUseCase
+        private val preferences: UserPreferencesRepository
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return TeamViewModel(repository, userPreferencesRepository, calculatePlayerBalancesUseCase) as T
-        }
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = TeamViewModel(repository, preferences) as T
     }
 }

@@ -1,195 +1,154 @@
 package com.teamfund.manager.core.designsystem
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.Shapes
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.teamfund.manager.R
 
-// Charcoal controls, paper-white cards and a lime accent.
-val PitchGreenPrimary = Color(0xFF20231E)
-val OnPrimary = Color(0xFFFFFFFF)
-val PrimaryContainer = Color(0xFFD5F58A)
-val OnPrimaryContainer = Color(0xFF23310F)
+/** Lime always means money that arrived. Actions use the ink colour ([ColorScheme.primary]). */
+val Lime = Color(0xFFD5F58A)
+val OnLime = Color(0xFF23310F)
 
-val SportyNavySecondary = Color(0xFF4F6132)
-val OnSecondary = Color(0xFFFFFFFF)
-val SecondaryContainer = Color(0xFFEBF2E0)
-val OnSecondaryContainer = Color(0xFF29351B)
+/** Colours on the dark scoreboard, the same in both themes. */
+val OnBoard = Color(0xFFFFFFFF)
+val OnBoardMuted = Color(0xFFC4CAB9)
+val PegEmpty = Color(0xFF4A5043)
 
-val TrophyGoldTertiary = Color(0xFF785500)
-val OnTertiary = Color(0xFFFFFFFF)
-val TertiaryContainer = Color(0xFFFFF3D6)
-val OnTertiaryContainer = Color(0xFF523900)
+private val LightBackground = Color(0xFFF3F4F1)
 
-val SurfaceLight = Color(0xFFFFFFFF)
-val OnSurfaceLight = Color(0xFF20231E)
-val SurfaceVariantLight = Color(0xFFE9ECE7)
-val OnSurfaceVariantLight = Color(0xFF5D6258)
-val SurfaceContainerLowLight = Color(0xFFFFFFFF)
-val SurfaceContainerLight = Color(0xFFF2F4F0)
-val SurfaceContainerHighLight = Color(0xFFEBEEE8)
-val SurfaceContainerHighestLight = Color(0xFFE2E7DC)
-val OutlineLight = Color(0xFF72786A)
+val ColorScheme.board: Color get() = if (background == LightBackground) Color(0xFF20231E) else Color(0xFF0D100B)
 
-val ExpenseError = Color(0xFFBA1A1A)
-val OnError = Color(0xFFFFFFFF)
-val ErrorContainer = Color(0xFFFFDAD6)
-val OnErrorContainer = Color(0xFF410002)
+/** Rule under a section heading. */
+val ColorScheme.strongRule: Color get() = if (background == LightBackground) onSurface else outline
 
 private val LightColorScheme = lightColorScheme(
-    primary = PitchGreenPrimary,
-    onPrimary = OnPrimary,
-    primaryContainer = PrimaryContainer,
-    onPrimaryContainer = OnPrimaryContainer,
-    secondary = SportyNavySecondary,
-    onSecondary = OnSecondary,
-    secondaryContainer = SecondaryContainer,
-    onSecondaryContainer = OnSecondaryContainer,
-    tertiary = TrophyGoldTertiary,
-    onTertiary = OnTertiary,
-    tertiaryContainer = TertiaryContainer,
-    onTertiaryContainer = OnTertiaryContainer,
-    background = Color(0xFFF3F4F1),
-    onBackground = OnSurfaceLight,
-    surface = SurfaceLight,
+    primary = Color(0xFF20231E),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Lime,
+    onPrimaryContainer = OnLime,
+    secondary = Color(0xFF4F6132),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFE2E7DC),
+    onSecondaryContainer = Color(0xFF20231E),
+    tertiary = Color(0xFF4F6132),
+    onTertiary = Color(0xFFFFFFFF),
+    background = LightBackground,
+    onBackground = Color(0xFF20231E),
+    surface = LightBackground,
+    onSurface = Color(0xFF20231E),
+    surfaceVariant = Color(0xFFE2E7DC),
+    onSurfaceVariant = Color(0xFF5D6258),
+    surfaceTint = Color(0xFF20231E),
     surfaceDim = Color(0xFFE2E7DC),
-    surfaceBright = SurfaceLight,
-    surfaceContainerLowest = SurfaceLight,
-    surfaceTint = PitchGreenPrimary,
-    onSurface = OnSurfaceLight,
-    surfaceVariant = SurfaceVariantLight,
-    onSurfaceVariant = OnSurfaceVariantLight,
-    surfaceContainerLow = SurfaceContainerLowLight,
-    surfaceContainer = SurfaceContainerLight,
-    surfaceContainerHigh = SurfaceContainerHighLight,
-    surfaceContainerHighest = SurfaceContainerHighestLight,
-    error = ExpenseError,
-    onError = OnError,
-    errorContainer = ErrorContainer,
-    onErrorContainer = OnErrorContainer,
-    outline = OutlineLight,
-    outlineVariant = Color(0xFFE2E6DD)
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = LightBackground,
+    surfaceContainerHigh = LightBackground,
+    surfaceContainerHighest = Color(0xFFE2E7DC),
+    outline = Color(0xFF72786A),
+    outlineVariant = Color(0xFFCFD5C8),
+    error = Color(0xFFBA1A1A),
+    onError = Color(0xFFFFFFFF)
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFFD5F58A),
-    onPrimary = Color(0xFF23310F),
-    primaryContainer = Color(0xFF384923),
-    onPrimaryContainer = Color(0xFFD5F58A),
+    primary = Color(0xFFE4E7DE),
+    onPrimary = Color(0xFF181C16),
+    primaryContainer = Lime,
+    onPrimaryContainer = OnLime,
     secondary = Color(0xFFBFCDA0),
     onSecondary = Color(0xFF29351B),
-    secondaryContainer = Color(0xFF3D4A2A),
-    onSecondaryContainer = Color(0xFFDDE8C8),
-    tertiary = Color(0xFFE3C36C),
-    onTertiary = Color(0xFF3C2F00),
-    tertiaryContainer = Color(0xFF574500),
-    onTertiaryContainer = Color(0xFFFFF0CB),
+    secondaryContainer = Color(0xFF31362C),
+    onSecondaryContainer = Color(0xFFE4E7DE),
+    tertiary = Color(0xFFBFCDA0),
+    onTertiary = Color(0xFF29351B),
     background = Color(0xFF181C16),
     onBackground = Color(0xFFE4E7DE),
     surface = Color(0xFF181C16),
     onSurface = Color(0xFFE4E7DE),
-    surfaceVariant = Color(0xFF434A3C),
+    surfaceVariant = Color(0xFF31362C),
     onSurfaceVariant = Color(0xFFC4CAB9),
-    surfaceContainerLowest = Color(0xFF12150F),
+    surfaceTint = Color(0xFFE4E7DE),
+    surfaceDim = Color(0xFF181C16),
+    surfaceBright = Color(0xFF31362C),
+    surfaceContainerLowest = Color(0xFF0D100B),
     surfaceContainerLow = Color(0xFF22271F),
-    surfaceContainer = Color(0xFF282D24),
-    surfaceContainerHigh = Color(0xFF31362C),
-    surfaceContainerHighest = Color(0xFF3B4136),
+    surfaceContainer = Color(0xFF22271F),
+    surfaceContainerHigh = Color(0xFF22271F),
+    surfaceContainerHighest = Color(0xFF31362C),
     outline = Color(0xFF8F9686),
     outlineVariant = Color(0xFF434A3C),
     error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6)
+    onError = Color(0xFF690005)
 )
 
-val AppTypography = Typography(
-    displayLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 38.sp,
-        lineHeight = 46.sp,
-        letterSpacing = (-1).sp
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 28.sp,
-        lineHeight = 36.sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 26.sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.25.sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.1.sp
-    )
+private val Barlow = FontFamily(
+    Font(R.font.barlow_regular, FontWeight.Normal),
+    Font(R.font.barlow_medium, FontWeight.Medium),
+    Font(R.font.barlow_semibold, FontWeight.SemiBold),
+    Font(R.font.barlow_bold, FontWeight.Bold)
+)
+private val BarlowCondensed = FontFamily(Font(R.font.barlow_condensed_semibold, FontWeight.SemiBold))
+
+private fun barlow(size: Int, lineHeight: Int, weight: FontWeight) =
+    TextStyle(fontFamily = Barlow, fontWeight = weight, fontSize = size.sp, lineHeight = lineHeight.sp)
+
+/** Scores and money: condensed figures of equal width, so columns line up. */
+fun numberStyle(size: TextUnit) = TextStyle(
+    fontFamily = BarlowCondensed,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = size,
+    lineHeight = size * 1.1f,
+    fontFeatureSettings = "tnum"
+)
+
+private val AppTypography = Typography(
+    displayLarge = barlow(44, 50, FontWeight.SemiBold),
+    displayMedium = barlow(40, 46, FontWeight.SemiBold),
+    displaySmall = barlow(36, 41, FontWeight.SemiBold),
+    headlineLarge = barlow(32, 38, FontWeight.SemiBold),
+    headlineMedium = barlow(28, 36, FontWeight.SemiBold),
+    headlineSmall = barlow(26, 32, FontWeight.SemiBold),
+    titleLarge = barlow(24, 31, FontWeight.SemiBold),
+    titleMedium = barlow(20, 26, FontWeight.SemiBold),
+    titleSmall = barlow(16, 22, FontWeight.SemiBold),
+    bodyLarge = barlow(17, 23, FontWeight.Medium),
+    bodyMedium = barlow(16, 22, FontWeight.Normal),
+    bodySmall = barlow(14, 19, FontWeight.Normal),
+    labelLarge = barlow(17, 22, FontWeight.SemiBold),
+    labelMedium = barlow(15, 20, FontWeight.SemiBold),
+    labelSmall = barlow(14, 19, FontWeight.Medium)
 )
 
 @Composable
 fun TeamFundTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
         typography = AppTypography,
         shapes = Shapes(
-            extraSmall = RoundedCornerShape(8.dp),
-            small = RoundedCornerShape(12.dp),
-            medium = RoundedCornerShape(20.dp),
-            large = RoundedCornerShape(24.dp),
-            extraLarge = RoundedCornerShape(28.dp)
+            extraSmall = RoundedCornerShape(4.dp),
+            small = RoundedCornerShape(8.dp),
+            medium = RoundedCornerShape(8.dp),
+            large = RoundedCornerShape(12.dp),
+            extraLarge = RoundedCornerShape(12.dp)
         ),
         content = content
     )

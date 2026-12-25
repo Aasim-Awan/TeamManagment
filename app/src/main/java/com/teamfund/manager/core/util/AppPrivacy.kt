@@ -21,7 +21,7 @@ object AppPrivacy {
         Android may back up and restore app data according to your device and account settings. Manage these backups through Android and your backup provider. CSV exports are reports, not full backups of teams, matches, settlements or split selections.
 
         Retention and deletion
-        Records remain locally until you delete them or use Settings → Reset All Data. Deactivating a player keeps their financial history. Reset All Data deletes this app's local teams and records, but does not delete files already exported, shared copies or device backups. Manage those copies separately in their receiving apps and backup settings.
+        Records remain locally until you delete them or use Settings → Delete everything. Deactivating a player keeps their financial history. Delete everything removes this app's local teams and records, but does not delete files already exported, shared copies or device backups. Manage those copies separately in their receiving apps and backup settings.
 
         Payments
         TeamFund records payments for bookkeeping. It does not transfer money or collect bank-account or card credentials.

@@ -3,14 +3,16 @@
 ## Current state
 - Android app (Kotlin, Jetpack Compose, Room v10, DataStore). Package `com.teamfund.manager`. Local-only, no backend.
 - Preparing for first Play release (`versionCode = 1`).
-- Home top card: balance and "Money In (all time)" are all-time; "Spent this month" = sum of expenses dated in the current calendar month.
-- Bottom bar: Home, Players, Matches, Expenses (All expenses screen), Reports. Home no longer links to Players or All expenses.
-- **All expenses** screen (`feature/allexpenses/`): Timeline tab (all expenses, contributions, settlements, charges grouped by month then day, with type/month/player filters and a summary) and By player tab (per-player share, paid, unpaid, balance). Also opened from Home "Recent activity → View All".
-- Settings: grouped list (team header card with switch/new team; Team: currency, seasons, monthly dues, kit; Appearance: theme segmented control; Data: export, import, reset; About). Seasons and dues open as bottom sheets. Results show as snackbars.
-- Reports tab: no back arrow; top bar has one Export menu (Full report / Contributions / Expenses) and one Import menu; results in a snackbar. Summary labels: Money in, Money out from fund, Paid by players, To collect from players.
+- Branch `new-ui`. New UI is in the code (2026-12-25): three tabs (Team, Matches, History) and one Add button. Design artifact page "Simple version" is the reference.
+- `TeamViewModel` (one instance, created in `MainActivity`) holds `TeamState` for all screens: players, money, matches, seasons, dues, plus every money action and the message bar with Undo. `MatchesViewModel` saves matches and stats; `KitViewModel` handles kit.
+- Team: fund, to collect, who owes, one-tap "Mark paid" with Undo; player screen, other amounts, fines, change or remove a payment. No team yet = Welcome, then two-step setup.
+- Matches: past match without a result asks to be finished; Finish match = result, who played, match fee, ground fee, saved together.
+- History: Entries (filter by type, player, month) and Totals; export sheet. Settings: dues, seasons, kit, currency, theme, export, import, delete everything, help, support, privacy.
+- Routes are in `core/navigation/Screen.kt` (`Routes`). Shared parts: `core/designsystem/Parts.kt`, `FormComponents.kt`, `Theme.kt` (Barlow fonts, licence in `assets/licenses`).
+- Monthly dues start from the 1st of the current month, so the Team tab asks at once and then every 1st.
 - CSV: every export starts with a UTF-8 BOM. Full report = one table, fixed columns `Section,Date,Description,Player,Category,Amount,Currency,Notes` (`CsvExporter.FULL_REPORT_HEADER`); files named `<team>-<kind>-<yyyy-mm-dd>.csv`.
-- Store kit (`store-assets/`): 8 screenshots, slot 07 = All expenses. Rebuild: record test, then `scripts/build-store-assets.cjs` (see UPLOAD_CHECKLIST).
-- Release build: R8 + resource shrinking on, unsigned APK about 2.0 MB. No Firebase/secrets plugins. No notification permission.
+- Tests: `AppFlowTest` walks the whole app through real screens (pictures go to `app/build/ui-check` with the record flag); `StoreScreenshotTest` makes the 8 raw store images.
+- Release build: R8 + resource shrinking on. No Firebase/secrets plugins. No notification permission.
 
 ## Change log
 - 2026-11-11: Full release review done (findings: crash on match edit, money-input and balance bugs, missing transactions, CSV issues, release config).
@@ -39,15 +41,17 @@
 - 2026-12-25: Payment bugs 1–4 fixed in code (built and unit tested). New `AllocatePaymentsUseCase`, applied in `TeamFundRepositoryImpl.getExpensesFlow` / `getAllExpenseSharesFlow`: general payments, contributions and expenses paid by the player cover their oldest charges and shares first; the Team Fund share of a player-paid expense closes only when that player is paid back. Calculated on read, no schema change, player totals unchanged. Fines are now saved unpaid. Settle sheet starts on "General" with the full amount; Confirm is off at 0. "Settle" on the Team Fund share pays the player who paid. Tests: `AllocatePaymentsUseCaseTest`, one new case in `TeamFundDaoTest`.
 - 2026-12-25: Bugs 5–9 fixed in code (built and unit tested). "Player owes" in expense detail saves a charge; Add/Edit expense keeps input on rotation; Edit match loads by id (any season), keeps former players, and updates fee charges and the automatic ground expense (`chargeMatchFeeToXi`, `createGroundFeeExpenseForMatch` take the previous fee; hand-changed or removed charges are left alone); past matches without a result show "ADD RESULT" under Played; Home activity lists charges; `loadPlayerDetail` keeps one collector. Two new cases in `TeamFundDaoTest`. No schema change.
 - 2026-12-25: Payment rules written in `docs/PAYMENT_RULES.md`. Design artifact updated (same link): new tally-mark icon, splash, welcome, two-step team setup, team switcher, payment detail / change / remove, "How payments work". Design only; app icon and screens unchanged in code.
+- 2026-12-25: New UI built from the approved design on branch `new-ui`; 26 old UI files (Home, Players, Funds, Settle, Expenses, Reports screens and their ViewModels) removed. New tally icon, splash, Barlow type. Team and players are saved in one transaction (`createTeamWithPlayers`). Ground fee is shared by who played and follows line-up changes. No schema change, no Gradle change. Debug build and 69 unit tests pass; screens checked in rendered pictures only, not on a phone.
 
 ## Pending / open decisions
-- New flow design approved by the owner 2026-12-25; not in the app yet (build it only when the owner asks). It is the artifact page "Simple version" (32 screens, 2026-12-25); page "Earlier version" is kept for comparison only. Main changes: three tabs (Team, Matches, History) plus one Add button; Team replaces Home, Players, Funds and Settle, with one-tap "Mark paid" and Undo; History replaces All expenses and Reports; "Finish match" is one form (result, who played, fees); setup is two steps (team, then players); kit, seasons and dues sit in Settings.
 - All 9 bugs of the 2026-12-25 review are fixed in code; debug build and all unit tests pass (2026-12-25); still need a check on a phone. Fines saved before the fix stay paid; correct them by hand.
-- New icon, splash, onboarding and payment screens (artifact, 2026-12-25) await owner approval.
+- New UI needs a check on a phone: update over the installed app (never uninstall), old data shows, Mark paid and Undo, Finish match, keyboard, large text, dark theme, splash and icon.
+- Before release: rebuild store images. Raw screens are new, but framed screenshots, feature graphic and `play-icon-512.png` still show the old app. `scripts/build-store-assets.cjs` is updated; it needs the `sharp` module, which is no longer on this Mac.
+- Repository and DAO methods used only by the old screens (share payments by id, per-player flows) are still there, unused.
 - Extra-to-fund reaches the fund balance only when players pay their shares; until then it is in "To collect from players".
 - R8 release build not yet run on a device (needs signed build; installing over an existing debug install needs uninstall = data loss).
 - Public privacy policy page (Google Sites) must match the updated in-app text: no notification permission, backup of database and preferences.
-- All 2026-11-11 work is uncommitted.
+- New UI (2026-12-25) is committed on `new-ui`, not merged to `main`; the bug fixes are in commit dee37ec.
 - `unslop` writing plugin not installed: adding its marketplace (`jlwin/unslop_ai`, unreviewed) was blocked by the permission classifier; owner can install via `/plugin`.
 - Google Sites privacy page: paste updated `docs/PRIVACY_POLICY.md`; the page being created showed another app's (Invoice) policy text. Slug should be `teamfund-manager-privacy`.
 - Smaller: hardcoded strings (no `strings.xml`), currency change relabels amounts, Room schema `3.json` has the same hash as `4.json`.

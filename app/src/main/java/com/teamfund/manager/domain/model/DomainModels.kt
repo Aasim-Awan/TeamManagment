@@ -214,19 +214,6 @@ data class PlayerFinancialSummary(
 
     val amountTeamShouldCollectMinorUnits: Long
         get() = (-positionMinorUnits).coerceAtLeast(0L)
-
-    fun balanceActionLabel(currencyCode: String): String? = when {
-        positionMinorUnits > 0 ->
-            "Pay player: ${com.teamfund.manager.core.util.MoneyFormatter.format(amountTeamShouldPayMinorUnits, currencyCode)}"
-        positionMinorUnits < 0 ->
-            "Collect: ${com.teamfund.manager.core.util.MoneyFormatter.format(amountTeamShouldCollectMinorUnits, currencyCode)}"
-        else -> null
-    }
-
-    fun sharesBreakdownLabel(currencyCode: String): String? =
-        if (unpaidExpenseSharesMinorUnits > 0L) {
-            "incl. shares ${com.teamfund.manager.core.util.MoneyFormatter.format(unpaidExpenseSharesMinorUnits, currencyCode)}"
-        } else null
 }
 
 data class TeamFinancialSummary(

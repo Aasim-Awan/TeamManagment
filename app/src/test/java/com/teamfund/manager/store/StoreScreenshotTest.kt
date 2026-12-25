@@ -28,11 +28,13 @@ class StoreScreenshotTest {
     @Test fun captureStoreScreens() {
         val container = (compose.activity.application as TeamFundApplication).appContainer
         val repository = container.repository
-        // Dates are relative to today so Home's "Spent this month" shows real figures.
+        // Dates are relative to today so History shows real figures.
         val today = LocalDate.now()
         val date = maxOf(today.withDayOfMonth(1), today.minusDays(1)).atTime(16, 30)
             .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         runBlocking {
+            // The database is shared by every test class in this process.
+            repository.clearAllData()
             val teamId = repository.createTeam(Team(name = "Northside Cricket", currencyCode = "USD"))
             container.userPreferencesRepository.setActiveTeamId(teamId)
             container.userPreferencesRepository.setThemeMode("LIGHT")
@@ -43,13 +45,18 @@ class StoreScreenshotTest {
                 }
             players.forEach { playerId ->
                 repository.addContribution(Contribution(teamId = teamId, playerId = playerId,
-                    amountMinorUnits = 10000, date = date, purpose = ContributionPurpose.GENERAL))
+                    amountMinorUnits = 8000, date = date - 864000000, purpose = ContributionPurpose.GENERAL))
             }
-            repository.saveExpenseWithShares(Expense(teamId = teamId, title = "Weekend ground booking",
-                category = ExpenseCategory.GROUND, amountMinorUnits = 12000, date = date), emptyList())
-            repository.saveExpenseWithShares(Expense(teamId = teamId, title = "Training equipment",
-                category = ExpenseCategory.EQUIPMENT, amountMinorUnits = 6000, paidByPlayerId = players[0], date = date),
-                players.map { ExpenseShare(playerId = it, shareAmountMinorUnits = 1000) })
+            fun equal(ids: List<Long>, each: Long) = ids.map { ExpenseShare(playerId = it, shareAmountMinorUnits = each) }
+            repository.saveExpenseWithShares(Expense(teamId = teamId, title = "Season ground booking",
+                category = ExpenseCategory.GROUND, amountMinorUnits = 30000, date = date - 604800000), equal(players, 8000))
+            repository.saveExpenseWithShares(Expense(teamId = teamId, title = "Van to Valley United",
+                category = ExpenseCategory.TRANSPORT, amountMinorUnits = 6000, date = date), equal(players.take(4), 1500))
+            repository.saveExpenseWithShares(Expense(teamId = teamId, title = "Match balls",
+                category = ExpenseCategory.BALL, amountMinorUnits = 3600, paidByPlayerId = players[4], date = date), equal(players, 600))
+            players.take(2).forEach {
+                repository.addFine(Fine(teamId = teamId, playerId = it, amountMinorUnits = 500, reason = FineReason.LATE, date = date))
+            }
             val seasonId = repository.saveSeason(Season(teamId = teamId, name = "Summer League ${today.year}", startDate = date))
             repository.setActiveSeason(teamId, seasonId)
             repository.saveDueSchedule(DueSchedule(teamId = teamId, name = "Monthly subscription", amountMinorUnits = 2500,
@@ -59,47 +66,46 @@ class StoreScreenshotTest {
             repository.saveMatch(Match(teamId = teamId, seasonId = seasonId, opponentName = "Valley United", date = date - 604800000,
                 result = MatchResult.WON, teamScore = "168/5", opponentScore = "142/8", overs = "20"))
         }
-        awaitText("Available team fund")
+        awaitText("Still to pay")
         capture("01-home")
-        compose.onNodeWithTag("nav_Players").performSemanticsAction(SemanticsActions.OnClick)
-        awaitText("6 active", substring = true)
+        compose.onAllNodesWithText("Sam Patel").onFirst().performClick()
+        awaitText("What for")
         capture("02-players")
-        compose.onNodeWithTag("nav_Matches").performSemanticsAction(SemanticsActions.OnClick)
-        awaitText("Riverside XI", substring = true)
-        capture("03-matches")
-        compose.onNodeWithTag("nav_Reports").performSemanticsAction(SemanticsActions.OnClick)
-        awaitText("TEAM FUND AUDIT SUMMARY")
-        capture("04-reports")
-        compose.onNodeWithTag("nav_Expenses").performSemanticsAction(SemanticsActions.OnClick)
-        awaitText("Total spent", substring = true)
-        capture("07-all-expenses")
-        compose.onNodeWithTag("nav_Home").performSemanticsAction(SemanticsActions.OnClick)
-        awaitText("Available team fund")
-        compose.onNodeWithTag("quick_add_expense").performSemanticsAction(SemanticsActions.OnClick)
-        awaitText("Log Shared Expense")
-        compose.onNodeWithTag("expense_title_input").performTextInput("Weekend training")
-        compose.onNodeWithTag("expense_amount_input").performTextInput("90.00")
-        compose.activityRule.scenario.onActivity { activity ->
-            val keyboard = activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-            keyboard.hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
-            activity.window.decorView.clearFocus()
-        }
-        compose.waitForIdle()
-        capture("05-add-expense")
-        compose.onNodeWithTag("expense_date_picker").performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithText("OK").assertExists()
-        compose.onNodeWithText("Cancel").performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithTag("top_bar_back_button").performSemanticsAction(SemanticsActions.OnClick)
-        awaitText("Available team fund")
-        compose.onNodeWithTag("quick_settle").performSemanticsAction(SemanticsActions.OnClick)
-        awaitText("Dues")
+        compose.onAllNodesWithText("Paid a different amount").onFirst().performClick()
+        awaitText("Sam Patel paid")
+        compose.onNodeWithTag("payment_amount").performTextInput("20")
         capture("08-settlements")
-        compose.onNodeWithTag("top_bar_back_button").performSemanticsAction(SemanticsActions.OnClick)
-        awaitText("Available team fund")
-        compose.onNodeWithTag("settings_button").performSemanticsAction(SemanticsActions.OnClick)
-        awaitText("Settings", substring = true)
+        back()
+        awaitText("What for")
+        back()
+        awaitText("Paid up")
+        click("nav_Matches")
+        awaitText("Coming up")
+        capture("03-matches")
+        click("nav_History")
+        awaitText("Entries")
+        capture("07-all-expenses")
+        click("choice_Totals")
+        awaitText("Where it went")
+        capture("04-reports")
+        click("nav_Team")
+        awaitText("Paid up")
+        click("nav_Add")
+        awaitText("What happened?")
+        compose.onNodeWithText("We spent money").performSemanticsAction(SemanticsActions.OnClick)
+        awaitText("Enter the amount.")
+        compose.onNodeWithTag("expense_amount").performTextInput("90")
+        capture("05-add-expense")
+        back()
+        awaitText("Paid up")
+        click("settings_button")
+        awaitText("Your data")
         capture("06-settings")
     }
+
+    private fun click(tag: String) = compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.OnClick)
+
+    private fun back() = click("top_bar_back_button")
 
     private fun awaitText(text: String, substring: Boolean = false) {
         compose.waitUntil(20000) {
@@ -109,9 +115,6 @@ class StoreScreenshotTest {
     }
 
     private fun capture(name: String) {
-        compose.waitUntil(20000) {
-            compose.onAllNodesWithText("Loading...").fetchSemanticsNodes().isEmpty()
-        }
         // Let press ripples on the clicked tab fade out so they do not appear in store images.
         compose.mainClock.advanceTimeBy(3_000)
         compose.waitForIdle()

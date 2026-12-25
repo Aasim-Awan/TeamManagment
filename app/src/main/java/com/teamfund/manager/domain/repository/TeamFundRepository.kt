@@ -8,6 +8,8 @@ interface TeamFundRepository {
     suspend fun getTeamById(teamId: Long): Team?
     fun getAllTeamsFlow(): Flow<List<Team>>
     suspend fun createTeam(team: Team): Long
+    /** Saves the team and its first players together, so a failure leaves neither. Returns the team id. */
+    suspend fun createTeamWithPlayers(team: Team, playerNames: List<String>): Long
     suspend fun updateTeam(team: Team)
     suspend fun setActiveTeam(teamId: Long)
 
@@ -72,11 +74,17 @@ interface TeamFundRepository {
     suspend fun saveDueSchedule(schedule: DueSchedule): Long
     suspend fun generateDueContributions(teamId: Long, scheduleId: Long): Int
 
+    /**
+     * Splits the ground fee between [playerIds] (everyone active when empty). On a later edit the
+     * automatic expense follows a new fee and line-up unless it was changed by hand.
+     */
     suspend fun createGroundFeeExpenseForMatch(
         teamId: Long,
         match: Match,
         currencyCode: String,
-        previousFeeMinorUnits: Long = 0L
+        previousFeeMinorUnits: Long = 0L,
+        playerIds: List<Long> = emptyList(),
+        previousPlayerIds: Set<Long> = emptySet()
     )
 
     /** Shares show everything that covers them, including general payments and contributions. */

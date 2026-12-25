@@ -33,6 +33,7 @@ import com.teamfund.manager.domain.model.PlayerRole
 import com.teamfund.manager.domain.model.PlayerSafeDeleteOutcome
 import com.teamfund.manager.domain.model.SettlementAdjustmentKind
 import com.teamfund.manager.domain.model.SportType
+import com.teamfund.manager.domain.model.Team
 import com.teamfund.manager.domain.usecase.CalculatePlayerBalancesUseCase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -410,6 +411,36 @@ class TeamFundDaoTest {
         assertEquals(1600L, expense.amountMinorUnits)
         assertEquals(listOf(800L, 800L), expense.shares.map { it.shareAmountMinorUnits })
         assertEquals(500L, expense.shares.first { it.playerId == first }.paidAmountMinorUnits)
+    }
+
+    @Test
+    fun groundFee_isSharedByWhoPlayed_andFollowsTheLineUp() = runBlocking {
+        val teamId = seedTeam()
+        val (a, b, c) = listOf("A", "B", "C").map { seedPlayer(teamId, it) }
+        val match = Match(teamId = teamId, opponentName = "Rivals", groundFeeMinorUnits = 1000L)
+        val saved = match.copy(id = repository.saveMatch(match))
+        suspend fun charged() = repository.getExpensesForMatchFlow(saved.id).first().singleOrNull()
+            ?.shares?.associate { it.playerId to it.shareAmountMinorUnits }
+
+        repository.createGroundFeeExpenseForMatch(teamId, saved, "USD", playerIds = listOf(a, b))
+        assertEquals(mapOf(a to 500L, b to 500L), charged())
+
+        repository.createGroundFeeExpenseForMatch(
+            teamId, saved, "USD", previousFeeMinorUnits = 1000L, playerIds = listOf(b, c), previousPlayerIds = setOf(a, b)
+        )
+        assertEquals(mapOf(b to 500L, c to 500L), charged())
+
+        repository.createGroundFeeExpenseForMatch(
+            teamId, saved.copy(groundFeeMinorUnits = 0L), "USD", previousFeeMinorUnits = 1000L,
+            playerIds = listOf(b, c), previousPlayerIds = setOf(b, c)
+        )
+        assertNull(charged())
+    }
+
+    @Test
+    fun createTeamWithPlayers_savesBoth() = runBlocking {
+        val teamId = repository.createTeamWithPlayers(Team(name = "New"), listOf("Sam", "Lee"))
+        assertEquals(listOf("Lee", "Sam"), repository.getAllPlayersFlow(teamId).first().map { it.name }.sorted())
     }
 
     @Test

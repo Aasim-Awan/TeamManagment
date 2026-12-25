@@ -29,6 +29,27 @@ object MoneyFormatter {
         }
     }
 
+    /** For reading on screen: whole amounts lose their ".00". Exports and form fields keep the decimals. */
+    fun display(minorUnits: Long, currencyCode: String): String {
+        val digits = if (minorUnits % 100 == 0L) 0 else 2
+        return try {
+            val format = NumberFormat.getCurrencyInstance(Locale.getDefault())
+            format.currency = Currency.getInstance(currencyCode.uppercase())
+            format.minimumFractionDigits = digits
+            format.maximumFractionDigits = digits
+            (if (minorUnits < 0) "−" else "") + format.format(BigDecimal.valueOf(minorUnits).movePointLeft(2).abs())
+        } catch (_: IllegalArgumentException) {
+            format(minorUnits, currencyCode)
+        }
+    }
+
+    /** For an amount field: "45" or "45.50", empty for zero. */
+    fun toInput(minorUnits: Long): String = when {
+        minorUnits == 0L -> ""
+        minorUnits % 100 == 0L -> (minorUnits / 100).toString()
+        else -> fromMinorUnits(minorUnits)
+    }
+
     /** Parse major-unit text (e.g. "19.99") to minor units. Invalid → 0. */
     fun toMinorUnits(majorText: String): Long {
         val cleaned = normalizeDecimal(majorText)

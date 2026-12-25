@@ -10,22 +10,28 @@ const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').r
 const svg = (width, height, body) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>`);
 const text = (x, y, value, size, weight = 600, color = charcoal) => `<text x="${x}" y="${y}" font-family="Arial, sans-serif" font-size="${size}" font-weight="${weight}" fill="${color}">${escape(value)}</text>`;
 const screens = [
-  ['01-home', ['Your team.', 'One clear view.'], 'Your fund balance and this month\'s spending.', 'Team dashboard showing the available fund, money in, spending this month and quick actions.'],
-  ['02-players', ['Every player.', 'Every balance.'], 'Keep your roster and dues organized.', 'Player roster with search, roles, contributions and outstanding expense shares.'],
-  ['03-matches', ['Plan the match.', 'Track the result.'], 'Fixtures, venues and scores in one place.', 'Match list showing upcoming fixtures, venues and a recorded match result.'],
-  ['04-reports', ['Make the numbers', 'make sense.'], 'Review finances. Export CSV reports.', 'Financial report showing fund balance, contributions, expense totals and category breakdown.'],
-  ['05-add-expense', ['Shared costs.', 'Clear records.'], 'Log expenses and choose who shares them.', 'Expense form with title, amount, date, category and payer fields.'],
-  ['06-settings', ['Your team.', 'Your preferences.'], 'Teams, seasons, dues and CSV in one place.', 'Settings screen with team switcher, currency, seasons, monthly dues, theme and data options.'],
-  ['07-all-expenses', ['Every expense.', 'One timeline.'], 'Filter by month, type or player.', 'All expenses timeline grouped by month and day with total spent, fund and player payments, and filters.'],
-  ['08-settlements', ['Track dues.', 'Record settlements.'], 'See unpaid shares and player balances.', 'Settlement screen showing player dues and controls to record payments.']
+  ['01-home', ['See who has paid', 'and who still owes.'], 'One tap marks a player as paid.', 'Team screen with the fund balance, the amount to collect and players who still owe, each with a Mark paid button.'],
+  ['02-players', ['Every player,', 'every charge.'], 'What they owe, and what it is for.', 'Player screen with the amount still to pay, the charges behind it and earlier payments.'],
+  ['03-matches', ['Fixtures', 'and results.'], 'Dates, grounds and scores by season.', 'Match list with two upcoming fixtures and one result.'],
+  ['04-reports', ['Where the money', 'went.'], 'Totals by category, with CSV export.', 'History totals with money in, money out, the fund balance and spending by category.'],
+  ['05-add-expense', ['Split a cost', 'in seconds.'], 'Enter the amount and choose who shares it.', 'Expense form with the amount, category, who paid and who shares it.'],
+  ['06-settings', ['Dues, seasons', 'and kit.'], 'Set them up once for each team.', 'Settings with monthly dues, season, kit, currency, theme and data options.'],
+  ['07-all-expenses', ['Every entry,', 'newest first.'], 'Filter by player, type or month.', 'History list of costs, charges and payments grouped by month.'],
+  ['08-settlements', ['Paid part of it?', 'Enter any amount.'], 'The rest stays open until it is paid.', 'Payment form with an amount and the balance that will be left.']
 ];
 
 async function main() {
   fs.mkdirSync(output, { recursive: true });
   fs.mkdirSync(path.join(output, 'screenshots'), { recursive: true });
   const foreground = fs.readFileSync(path.join(root, 'app/src/main/res/drawable/ic_app_logo_foreground.xml'), 'utf8');
-  const paths = [...foreground.matchAll(/<path\s+android:fillColor="([^"]+)"\s+android:pathData="([^"]+)"\s*\/>/g)]
-    .map(([, fill, d]) => `<path fill="${fill}" d="${d}"/>`).join('');
+  // The tally strokes are filled; the slash is a stroke.
+  const attribute = (tag, name) => (tag.match(new RegExp(`android:${name}="([^"]+)"`)) || [])[1];
+  const paths = [...foreground.matchAll(/<path[^>]*\/>/g)].map(([tag]) => {
+    const d = attribute(tag, 'pathData'), stroke = attribute(tag, 'strokeColor');
+    return stroke
+      ? `<path fill="none" stroke="${stroke}" stroke-width="${attribute(tag, 'strokeWidth')}" stroke-linecap="round" d="${d}"/>`
+      : `<path fill="${attribute(tag, 'fillColor')}" d="${d}"/>`;
+  }).join('');
   if (!paths) throw Error('Launcher vector paths not found');
   const icon = svg(512, 512, `<rect width="512" height="512" fill="${charcoal}"/><g transform="translate(-26 -26) scale(5.22)">${paths}</g>`);
   fs.writeFileSync(path.join(output, 'icon-source.svg'), icon);
@@ -44,7 +50,7 @@ async function main() {
   }
   const dashboard = await sharp(path.join(raw, '01-home.png')).flatten({ background: paper })
     .resize({ width: 250, height: 442, fit: 'inside' }).png().toBuffer();
-  const feature = svg(1024, 500, `<rect width="1024" height="500" fill="${lime}"/><circle cx="1000" cy="60" r="300" fill="#C5EC7C"/><circle cx="940" cy="460" r="220" fill="none" stroke="#B2D96A" stroke-width="2"/>${text(68, 115, 'TeamFund Manager', 26, 600)}${text(68, 213, 'Your team.', 60)}${text(68, 289, 'One clear view.', 60)}${text(70, 358, 'Players, fixtures and shared expenses.', 23, 400)}${text(70, 392, 'Organized on your device.', 23, 400)}`);
+  const feature = svg(1024, 500, `<rect width="1024" height="500" fill="${lime}"/><circle cx="1000" cy="60" r="300" fill="#C5EC7C"/><circle cx="940" cy="460" r="220" fill="none" stroke="#B2D96A" stroke-width="2"/>${text(68, 115, 'TeamFund Manager', 26, 600)}${text(68, 213, 'Who has paid,', 60)}${text(68, 289, 'who still owes.', 60)}${text(70, 358, 'Players, fixtures and shared expenses.', 23, 400)}${text(70, 392, 'Organized on your device.', 23, 400)}`);
   await sharp(feature).composite([{ input: dashboard, left: 704, top: 28 }]).flatten({ background: lime }).removeAlpha().png()
     .toFile(path.join(output, 'feature-graphic-1024x500.png'));
   const thumbs = [];
@@ -53,7 +59,7 @@ async function main() {
   }
   await sharp({ create: { width: 1560, height: 1352, channels: 3, background: '#E2E6DD' } })
     .composite(thumbs).jpeg({ quality: 90 }).toFile(path.join(output, 'preview.jpg'));
-  manifest.featureAlt = 'TeamFund Manager with a team dashboard and the message Your team. One clear view.';
+  manifest.featureAlt = 'TeamFund Manager with the team screen and the message Who has paid, who still owes.';
   fs.writeFileSync(path.join(output, 'asset-manifest.json'), JSON.stringify(manifest, null, 2));
   for (const file of ['play-icon-512.png', 'feature-graphic-1024x500.png', ...manifest.screenshots.map(s => s.file)]) {
     const full = path.join(output, file), meta = await sharp(full).metadata();

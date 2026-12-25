@@ -19,18 +19,18 @@ Logic: `AllocatePaymentsUseCase`, `CalculatePlayerBalancesUseCase`, `CalculateTe
 | Team fund paid a shared cost | Expense, paid by Team Fund | up by their share | down |
 | A player paid a shop for the team | Expense, paid by that player | their payment covers their own share first; the team owes them the rest | no change |
 | Match fee, fine or monthly due | Charge | up | no change |
-| Player pays the team | Payment (Settle or Pay in) | down | up |
-| Team pays a player back | "Team paid player" | the team owes them less | down |
+| Player pays the team | Payment ("Mark paid" or another amount) | down | up |
+| Team pays a player back | "We paid" on the player screen | the team owes them less | down |
 
 ## Change
 
 - **Payment:** change the amount, date or note. What it cleared is worked out again.
 - **Expense:** a new amount or split changes each share. What players already paid is kept; any extra becomes credit.
-- **Match fee or ground fee, by editing the match:** with the fee switch on, charges follow the new fee and line-up. Charges changed or removed by hand stay as they are. A charge for a player taken out of the line-up is removed.
+- **Match fee or ground fee, by editing the match:** charges follow the new fee and line-up. The ground fee is shared by the players who played. Charges changed or removed by hand stay as they are. A charge for a player taken out of the line-up is removed.
 
 ## Remove
 
-- **Payment:** the money leaves the fund total and the player owes it again. Only for entries made by mistake. If money was really returned, record "Team paid player" instead.
+- **Payment:** the money leaves the fund total and the player owes it again. Only for entries made by mistake. If money was really returned, record "Give money back" instead.
 - **Expense:** the charge goes away for everyone. Money already paid for it stays with the player as credit.
 - **Fine or charge:** the player no longer owes it. If it was saved as paid, its own payment is removed with it.
 - **Match:** its automatic match fees and ground expense are removed. Entries made by hand stay.

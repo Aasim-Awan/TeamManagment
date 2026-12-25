@@ -24,7 +24,7 @@ If Android backup is turned on for your device and account, Android may back up 
 
 ## Retention and deletion
 
-Local records remain until you remove them or use Settings → Reset all data. Deactivating a player preserves their existing financial history. Reset all data removes the app's local teams, players, matches and financial records. It does not remove previously exported files, copies shared with others or device backups; delete or manage those copies through the relevant apps and backup settings. Uninstalling the app generally removes local app storage, but backup restoration may bring back backed-up records.
+Local records remain until you remove them or use Settings → Delete everything. Deactivating a player preserves their existing financial history. Delete everything removes the app's local teams, players, matches and financial records. It does not remove previously exported files, copies shared with others or device backups; delete or manage those copies through the relevant apps and backup settings. Uninstalling the app generally removes local app storage, but backup restoration may bring back backed-up records.
 
 ## Permissions and external services
 

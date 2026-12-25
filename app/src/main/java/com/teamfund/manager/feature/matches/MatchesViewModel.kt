@@ -37,8 +37,6 @@ import kotlinx.coroutines.launch
 data class MatchesUiState(
     val isLoading: Boolean = true,
     val matches: List<Match> = emptyList(),
-    val filteredMatches: List<Match> = emptyList(),
-    val selectedFilter: MatchFilter = MatchFilter.ALL,
     val currencyCode: String = "USD",
     val activeTeamId: Long = 0L,
     val sport: SportType = SportType.CRICKET,
@@ -46,12 +44,6 @@ data class MatchesUiState(
     val seasons: List<Season> = emptyList(),
     val activeSeason: Season? = null
 )
-
-enum class MatchFilter(val displayName: String) {
-    ALL("All Matches"),
-    PLAYED("Played"),
-    UPCOMING("Upcoming")
-}
 
 data class MatchDetailUiState(
     val isLoading: Boolean = true,
@@ -112,12 +104,9 @@ class MatchesViewModel(
                         Triple(activeSeason, seasons, players)
                     }.flatMapLatest { (activeSeason, seasons, players) ->
                         repository.getMatchesFlow(teamId, activeSeason?.id).map { matchesList ->
-                            val filter = _uiState.value.selectedFilter
                             MatchesUiState(
                                 isLoading = false,
                                 matches = matchesList,
-                                filteredMatches = filterMatches(matchesList, filter),
-                                selectedFilter = filter,
                                 currencyCode = activeTeam.currencyCode,
                                 activeTeamId = teamId,
                                 sport = activeTeam.sport,
@@ -130,40 +119,6 @@ class MatchesViewModel(
                         _uiState.value = newState
                     }
                 }
-        }
-    }
-
-    fun setFilter(filter: MatchFilter) {
-        _uiState.value = _uiState.value.copy(
-            selectedFilter = filter,
-            filteredMatches = filterMatches(_uiState.value.matches, filter)
-        )
-    }
-
-    fun setActiveSeason(seasonId: Long) {
-        viewModelScope.launch {
-            val teamId = _uiState.value.activeTeamId
-            if (teamId == 0L) return@launch
-            repository.setActiveSeason(teamId, seasonId)
-        }
-    }
-
-    fun createSeason(name: String, startDate: Long) {
-        viewModelScope.launch {
-            val teamId = _uiState.value.activeTeamId
-            if (teamId == 0L || name.isBlank()) return@launch
-            val id = repository.saveSeason(
-                Season(teamId = teamId, name = name.trim(), startDate = startDate, isActive = false)
-            )
-            repository.setActiveSeason(teamId, id)
-        }
-    }
-
-    private fun filterMatches(matches: List<Match>, filter: MatchFilter): List<Match> {
-        return when (filter) {
-            MatchFilter.ALL -> matches
-            MatchFilter.PLAYED -> matches.filter { it.result != MatchResult.UPCOMING || DateTimeUtils.isBeforeToday(it.date) }
-            MatchFilter.UPCOMING -> matches.filter { it.result == MatchResult.UPCOMING && !DateTimeUtils.isBeforeToday(it.date) }
         }
     }
 
@@ -223,49 +178,39 @@ class MatchesViewModel(
         }
     }
 
+    /** Saves who, when and where only; the line-up and fees of an existing match stay as they are. */
+    fun updateFixture(draft: Match, onSuccess: () -> Unit) {
+        if (draft.id == 0L) {
+            saveMatch(draft, emptySet(), chargeMatchFee = false, createGroundExpense = false) { onSuccess() }
+        } else {
+            saveGuard.launch(viewModelScope) {
+                if (draft.opponentName.isBlank()) return@launch
+                repository.saveMatch(draft.copy(updatedAt = System.currentTimeMillis()))
+                onSuccess()
+            }
+        }
+    }
+
+    /** Saves [draft] (id 0 for a new match) with its line-up and, when asked, its fees. */
     fun saveMatch(
-        matchId: Long?,
-        opponentName: String,
-        date: Long,
-        venue: String?,
-        result: MatchResult,
-        teamScore: String?,
-        opponentScore: String?,
-        overs: String?,
-        tossWinner: String?,
-        playerOfTheMatchId: Long?,
-        notes: String?,
-        seasonId: Long?,
-        matchFeeMinorUnits: Long,
-        groundFeeMinorUnits: Long,
+        draft: Match,
         selectedXiPlayerIds: Set<Long>,
         chargeMatchFee: Boolean,
         createGroundExpense: Boolean,
-        onSuccess: () -> Unit
+        onSuccess: (Long) -> Unit
     ) {
         saveGuard.launch(viewModelScope) {
             val teamId = _uiState.value.activeTeamId
-            if (teamId == 0L) return@launch
+            if (teamId == 0L || draft.opponentName.isBlank()) return@launch
 
+            val matchId = draft.id.takeIf { it > 0L }
             val existing = matchId?.let { repository.getMatchById(it) }
             val existingRoster = matchId?.let { repository.getMatchPlayers(it) }.orEmpty()
-            val matchToSave = Match(
-                id = matchId ?: 0L,
+            val matchFeeMinorUnits = draft.matchFeeMinorUnits
+            val matchToSave = draft.copy(
                 teamId = teamId,
-                opponentName = opponentName,
-                date = date,
-                venue = venue,
-                result = result,
-                teamScore = teamScore,
-                opponentScore = opponentScore,
-                overs = overs,
-                tossWinner = tossWinner,
-                playerOfTheMatchId = playerOfTheMatchId,
                 // Editing keeps the match in its own season; only new matches join the active season.
-                seasonId = if (existing != null) existing.seasonId else seasonId ?: _uiState.value.activeSeason?.id,
-                matchFeeMinorUnits = matchFeeMinorUnits,
-                groundFeeMinorUnits = groundFeeMinorUnits,
-                notes = notes,
+                seasonId = if (existing != null) existing.seasonId else _uiState.value.activeSeason?.id,
                 createdAt = existing?.createdAt ?: System.currentTimeMillis(),
                 updatedAt = System.currentTimeMillis()
             )
@@ -299,13 +244,16 @@ class MatchesViewModel(
             }
 
             val savedMatch = matchToSave.copy(id = savedId)
-            if (createGroundExpense && groundFeeMinorUnits > 0L) {
+            if (createGroundExpense) {
                 repository.createGroundFeeExpenseForMatch(
-                    teamId, savedMatch, _uiState.value.currencyCode, existing?.groundFeeMinorUnits ?: 0L
+                    teamId, savedMatch, _uiState.value.currencyCode,
+                    previousFeeMinorUnits = existing?.groundFeeMinorUnits ?: 0L,
+                    playerIds = selectedXiPlayerIds.toList(),
+                    previousPlayerIds = existingRoster.selectedIds()
                 )
             }
 
-            onSuccess()
+            onSuccess(savedId)
         }
     }
 
@@ -318,6 +266,15 @@ class MatchesViewModel(
             hasGroundExpense = repository.getExpensesForMatchFlow(matchId).first()
                 .any { it.category == ExpenseCategory.GROUND }
         )
+    }
+
+    /** Who played last time, or everyone: a starting point for the next line-up. */
+    suspend fun suggestedLineUp(matchId: Long): Set<Long> {
+        val active = _uiState.value.players.map { it.id }.toSet()
+        val last = _uiState.value.matches
+            .filter { it.id != matchId && it.result != MatchResult.UPCOMING }.maxByOrNull { it.date }
+        val played = last?.let { repository.getMatchPlayers(it.id).selectedIds() }.orEmpty()
+        return played.intersect(active).ifEmpty { active }
     }
 
     private fun List<MatchPlayer>.selectedIds(): Set<Long> =

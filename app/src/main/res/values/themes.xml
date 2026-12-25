@@ -2,10 +2,10 @@
 <resources>
     <!--
         Window theme only; the UI is drawn by Compose (TeamFundTheme).
-        windowBackground matches the app background so cold start has no white or black flash.
-        On Android 12+ the system splash screen uses this background with the launcher icon.
+        windowBackground is the launch screen; MainActivity replaces it with the plain app background.
+        On Android 12+ the system splash screen uses its colour with the launcher icon.
     -->
     <style name="Theme.MyApplication" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/app_background</item>
+        <item name="android:windowBackground">@drawable/launch_background</item>
     </style>
 </resources>

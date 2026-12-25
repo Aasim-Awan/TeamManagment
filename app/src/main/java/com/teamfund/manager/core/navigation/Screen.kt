@@ -1,45 +1,40 @@
 package com.teamfund.manager.core.navigation
 
-sealed class Screen(val route: String) {
-    object Dashboard : Screen("dashboard")
-    object Matches : Screen("matches")
-    object AddMatch : Screen("add_match?matchId={matchId}") {
-        fun createRoute(matchId: Long? = null) = if (matchId != null) "add_match?matchId=$matchId" else "add_match"
-    }
-    object MatchDetail : Screen("match_detail/{matchId}") {
-        fun createRoute(matchId: Long) = "match_detail/$matchId"
-    }
-    object TeamRoster : Screen("team_roster")
-    object AddPlayer : Screen("add_player?playerId={playerId}") {
-        fun createRoute(playerId: Long? = null) = if (playerId != null) "add_player?playerId=$playerId" else "add_player"
-    }
-    object PlayerDetail : Screen("player_detail/{playerId}") {
-        fun createRoute(playerId: Long) = "player_detail/$playerId"
-    }
-    object Expenses : Screen("expenses")
-    object AllExpenses : Screen("all_expenses")
-    object AddExpense : Screen("add_expense?matchId={matchId}&expenseId={expenseId}") {
-        fun createRoute(matchId: Long? = null, expenseId: Long? = null) = buildString {
-            append("add_expense")
-            val params = mutableListOf<String>()
-            if (matchId != null) params.add("matchId=$matchId")
-            if (expenseId != null) params.add("expenseId=$expenseId")
-            if (params.isNotEmpty()) {
-                append("?")
-                append(params.joinToString("&"))
-            }
-        }
-    }
-    object ExpenseDetail : Screen("expense_detail/{expenseId}") {
-        fun createRoute(expenseId: Long) = "expense_detail/$expenseId"
-    }
-    object Contributions : Screen("contributions")
-    object AddContribution : Screen("add_contribution?playerId={playerId}") {
-        fun createRoute(playerId: Long? = null) = if (playerId != null) "add_contribution?playerId=$playerId" else "add_contribution"
-    }
-    object Settlements : Screen("settlements")
-    object Reports : Screen("reports")
-    object Settings : Screen("settings")
-    object Kit : Screen("kit")
-    object CreateTeam : Screen("create_team")
+import com.teamfund.manager.feature.team.RecordKind
+
+object Routes {
+    const val TEAM = "team"
+    const val MATCHES = "matches"
+    const val HISTORY = "history"
+    const val START = "start"
+    const val SETTINGS = "settings"
+    const val DUES = "dues"
+    const val SEASONS = "seasons"
+    const val KIT = "kit"
+    const val RULES = "rules"
+
+    const val PLAYER = "player/{playerId}"
+    const val ENTRIES = "entries/{playerId}"
+    const val EDIT_PLAYER = "editPlayer?playerId={playerId}"
+    const val AMOUNT = "amount/{playerId}?toPlayer={toPlayer}"
+    const val RECORD = "record/{kind}/{id}"
+    const val SPENT = "spent?matchId={matchId}&expenseId={expenseId}"
+    const val COST = "cost/{expenseId}"
+    const val MATCH = "match?matchId={matchId}"
+    const val FINISH = "finish/{matchId}"
+    const val RESULT = "result/{matchId}"
+    const val STATS = "stats/{matchId}"
+
+    fun player(id: Long) = "player/$id"
+    fun entries(id: Long) = "entries/$id"
+    fun editPlayer(id: Long? = null) = if (id == null) "editPlayer" else "editPlayer?playerId=$id"
+    fun amount(playerId: Long, toPlayer: Boolean) = "amount/$playerId?toPlayer=$toPlayer"
+    fun record(kind: RecordKind, id: Long) = "record/$kind/$id"
+    fun spent(matchId: Long? = null, expenseId: Long? = null) =
+        "spent?matchId=${matchId ?: 0L}&expenseId=${expenseId ?: 0L}"
+    fun cost(id: Long) = "cost/$id"
+    fun match(id: Long? = null) = if (id == null) "match" else "match?matchId=$id"
+    fun finish(id: Long) = "finish/$id"
+    fun result(id: Long) = "result/$id"
+    fun stats(id: Long) = "stats/$id"
 }

@@ -1,97 +1,297 @@
 package com.teamfund.manager.core.designsystem
 
-import androidx.compose.foundation.layout.RowScope
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.teamfund.manager.core.util.DateTimeUtils
+import java.time.Instant
+import java.time.ZoneId
 
-/** Shared styling retains native error, keyboard and dropdown semantics. */
+enum class ButtonKind { ACTION, PAID, LINE, REMOVE }
+
 @Composable
-fun TeamFundTextField(
+fun AppButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    kind: ButtonKind = ButtonKind.ACTION,
+    enabled: Boolean = true,
+    minHeight: Dp = 56.dp
+) {
+    val colors = MaterialTheme.colorScheme
+    val (container, content) = when (kind) {
+        ButtonKind.ACTION -> colors.primary to colors.onPrimary
+        ButtonKind.PAID -> Lime to OnLime
+        ButtonKind.LINE -> Color.Transparent to colors.onSurface
+        ButtonKind.REMOVE -> Color.Transparent to colors.error
+    }
+    val border = when (kind) {
+        ButtonKind.LINE -> BorderStroke(1.dp, colors.outline)
+        ButtonKind.REMOVE -> BorderStroke(1.dp, colors.error)
+        else -> null
+    }
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = minHeight),
+        enabled = enabled,
+        shape = MaterialTheme.shapes.small,
+        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
+        border = border,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+    ) { Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
+}
+
+/** Underlined text action with a 48dp touch target. */
+@Composable
+fun LinkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium.copy(textDecoration = TextDecoration.Underline),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+fun FieldLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+fun AppField(
+    label: String,
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    readOnly: Boolean = false,
-    label: (@Composable () -> Unit)? = null,
-    placeholder: (@Composable () -> Unit)? = null,
-    leadingIcon: (@Composable () -> Unit)? = null,
-    trailingIcon: (@Composable () -> Unit)? = null,
-    prefix: (@Composable () -> Unit)? = null,
-    suffix: (@Composable () -> Unit)? = null,
-    supportingText: (@Composable () -> Unit)? = null,
-    isError: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    placeholder: String = "",
+    keyboardType: KeyboardType = KeyboardType.Text,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    singleLine: Boolean = false,
-    maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
-    shape: Shape = RoundedCornerShape(18.dp),
-    textStyle: TextStyle = MaterialTheme.typography.bodyLarge
+    testTag: String = ""
 ) {
-    OutlinedTextField(
-        value = value, onValueChange = onValueChange, modifier = modifier,
-        enabled = enabled, readOnly = readOnly, label = label, placeholder = placeholder,
-        leadingIcon = leadingIcon, trailingIcon = trailingIcon, prefix = prefix, suffix = suffix,
-        supportingText = supportingText, isError = isError,
-        visualTransformation = visualTransformation, keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions, singleLine = singleLine, maxLines = maxLines, minLines = minLines,
-        shape = shape, textStyle = textStyle,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            disabledTextColor = MaterialTheme.colorScheme.onSurface,
-            disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            disabledBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            errorContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            focusedLabelColor = MaterialTheme.colorScheme.onSurface,
-            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldLabel(label)
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth().testTag(testTag).semantics { contentDescription = label },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+            cursorBrush = SolidColor(colors.onSurface),
+            singleLine = minLines == 1,
+            minLines = minLines,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = keyboardType,
+                capitalization = if (keyboardType == KeyboardType.Text) KeyboardCapitalization.Sentences else KeyboardCapitalization.None
+            ),
+            keyboardActions = keyboardActions,
+            decorationBox = { input ->
+                FieldBox {
+                    Box(Modifier.weight(1f)) {
+                        if (value.isEmpty()) {
+                            Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, maxLines = minLines, overflow = TextOverflow.Ellipsis)
+                        }
+                        input()
+                    }
+                }
+            }
         )
+    }
+}
+
+@Composable
+private fun FieldBox(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(colors.surfaceContainerLow)
+            .border(1.dp, colors.outline, MaterialTheme.shapes.small)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content
     )
 }
 
+/** Looks like a field and opens a picker. */
 @Composable
-fun TeamFundButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    shape: Shape = CircleShape,
-    colors: ButtonColors = ButtonDefaults.buttonColors(),
-    content: @Composable RowScope.() -> Unit
-) {
-    Button(onClick = onClick, modifier = modifier.heightIn(min = 52.dp),
-        enabled = enabled, shape = shape, colors = colors, content = content)
+fun PickerField(label: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier, testTag: String = "") {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldLabel(label)
+        FieldBox(
+            Modifier.testTag(testTag)
+                .clip(MaterialTheme.shapes.small)
+                .clickable(role = Role.Button, onClickLabel = "Change $label", onClick = onClick)
+        ) {
+            Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** Keeps the time of day when the date changes. */
+@Composable
+fun DateField(label: String, millis: Long, onChange: (Long) -> Unit, modifier: Modifier = Modifier, testTag: String = "date_field") {
+    var open by rememberSaveable { mutableStateOf(false) }
+    PickerField(label, DateTimeUtils.formatDate(millis), { open = true }, modifier, testTag)
+    if (open) DateDialog(millis, onChange) { open = false }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateDialog(millis: Long, onChange: (Long) -> Unit, onDismiss: () -> Unit) {
+    val state = rememberDatePickerState(initialSelectedDateMillis = DateTimeUtils.localMillisToUtcPicker(millis))
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { onChange(DateTimeUtils.withDate(millis, DateTimeUtils.utcPickerMillisToLocal(it))) }
+                onDismiss()
+            }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    ) { DatePicker(state = state) }
 }
 
 @Composable
-fun TeamFundFilterChip(
-    selected: Boolean,
-    onClick: () -> Unit,
-    label: @Composable () -> Unit,
+fun TimeField(label: String, millis: Long, onChange: (Long) -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    PickerField(label, DateTimeUtils.formatTime(millis), {
+        val current = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+        TimePickerDialog(context, { _, hour, minute ->
+            onChange(current.withHour(hour).withMinute(minute).toInstant().toEpochMilli())
+        }, current.hour, current.minute, DateFormat.is24HourFormat(context)).show()
+    }, modifier, "time_field")
+}
+
+/** The amount is the page: one large underlined number. */
+@Composable
+fun BigMoneyField(value: String, onValueChange: (String) -> Unit, currencySymbol: String, label: String, testTag: String) {
+    val colors = MaterialTheme.colorScheme
+    val style = numberStyle(64.sp).copy(color = colors.onSurface)
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(currencySymbol, style = style)
+            BasicTextField(
+                value = value,
+                onValueChange = { if (it.length <= 12) onValueChange(it) },
+                modifier = Modifier.weight(1f).testTag(testTag).semantics { contentDescription = label },
+                textStyle = style,
+                singleLine = true,
+                cursorBrush = SolidColor(colors.onSurface),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                decorationBox = { input ->
+                    Box {
+                        if (value.isEmpty()) Text("0", style = style.copy(color = colors.outline))
+                        input()
+                    }
+                }
+            )
+        }
+        HorizontalDivider(thickness = 2.dp, color = colors.strongRule)
+    }
+}
+
+/** Grid of choice buttons; works for one choice or several. */
+@Composable
+fun <T> Choices(
+    options: List<Pair<T, String>>,
+    isSelected: (T) -> Boolean,
+    onClick: (T) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    leadingIcon: (@Composable () -> Unit)? = null,
-    trailingIcon: (@Composable () -> Unit)? = null
+    columns: Int = options.size,
+    label: String? = null
 ) {
-    FilterChip(selected = selected, onClick = onClick, label = label, modifier = modifier,
-        enabled = enabled, leadingIcon = leadingIcon, trailingIcon = trailingIcon, shape = CircleShape,
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-        ))
+    val colors = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (label != null) FieldLabel(label)
+        options.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { (value, text) ->
+                    val selected = isSelected(value)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(if (selected) colors.primary else Color.Transparent)
+                            .border(1.dp, if (selected) colors.primary else colors.outline, MaterialTheme.shapes.small)
+                            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick(value) })
+                            .testTag("choice_$text")
+                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                            color = if (selected) colors.onPrimary else colors.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
 }

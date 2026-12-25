@@ -22,6 +22,26 @@ class AllocatePaymentsUseCase {
         settlements: List<Settlement>,
         fines: List<Fine>
     ): List<Expense> {
+        val covered = allocate(expenses, contributions, settlements, fines).coveredByShareId
+        return expenses.map { expense ->
+            expense.copy(shares = expense.shares.map { share -> share.withCovered(covered[share.id] ?: 0L) })
+        }
+    }
+
+    /** What is still open on each fine, fee or due, by fine id. Accepts expenses already run through [execute]. */
+    fun openFines(
+        expenses: List<Expense>,
+        contributions: List<Contribution>,
+        settlements: List<Settlement>,
+        fines: List<Fine>
+    ): Map<Long, Long> = allocate(expenses, contributions, settlements, fines).openByFineId
+
+    private fun allocate(
+        expenses: List<Expense>,
+        contributions: List<Contribution>,
+        settlements: List<Settlement>,
+        fines: List<Fine>
+    ): Allocation {
         val sharesByPlayer = expenses
             .flatMap { expense -> expense.shares.map { expense to it } }
             .filter { (_, share) -> share.playerId != TEAM_FUND_ID }
@@ -30,7 +50,8 @@ class AllocatePaymentsUseCase {
         val settlementIds = settlements.map { it.id }.toSet()
 
         val coveredByShareId = mutableMapOf<Long, Long>()
-        (sharesByPlayer.keys + payerIds).forEach { playerId ->
+        val openByFineId = mutableMapOf<Long, Long>()
+        (sharesByPlayer.keys + payerIds + fines.map { it.playerId }).toSet().forEach { playerId ->
             val shares = sharesByPlayer[playerId].orEmpty()
             val playerFines = fines.filter { it.playerId == playerId }
             // A charge recorded as paid has its own payment, which must not cover anything else.
@@ -43,13 +64,14 @@ class AllocatePaymentsUseCase {
             val alreadyApplied = paidFines.sumOf { it.amountMinorUnits } +
                 shares.sumOf { (_, share) -> minOf(share.paidAmountMinorUnits, share.shareAmountMinorUnits) }
 
-            val debts = openFines.map { Debt(it.date, it.amountMinorUnits, shareId = null) } +
-                shares.map { (expense, share) -> Debt(expense.date, share.remainingAmountMinorUnits, share.id) }
+            val debts = openFines.map { Debt(it.date, it.amountMinorUnits, fineId = it.id) } +
+                shares.map { (expense, share) -> Debt(expense.date, share.remainingAmountMinorUnits, shareId = share.id) }
             var available = (credit - alreadyApplied).coerceAtLeast(0L)
             debts.sortedBy { it.date }.forEach { debt ->
                 val used = minOf(available, debt.amountMinorUnits)
                 available -= used
                 if (debt.shareId != null) coveredByShareId[debt.shareId] = used
+                if (debt.fineId != null) openByFineId[debt.fineId] = debt.amountMinorUnits - used
             }
 
             // What the team still owes this player limits what is open on the fund's shares.
@@ -71,9 +93,7 @@ class AllocatePaymentsUseCase {
             }
         }
 
-        return expenses.map { expense ->
-            expense.copy(shares = expense.shares.map { share -> share.withCovered(coveredByShareId[share.id] ?: 0L) })
-        }
+        return Allocation(coveredByShareId, openByFineId)
     }
 
     private fun ExpenseShare.withCovered(amountMinorUnits: Long): ExpenseShare {
@@ -82,7 +102,9 @@ class AllocatePaymentsUseCase {
         return copy(paidAmountMinorUnits = paid, isSettled = paid >= shareAmountMinorUnits)
     }
 
-    private data class Debt(val date: Long, val amountMinorUnits: Long, val shareId: Long?)
+    private data class Debt(val date: Long, val amountMinorUnits: Long, val shareId: Long? = null, val fineId: Long? = null)
+
+    private class Allocation(val coveredByShareId: Map<Long, Long>, val openByFineId: Map<Long, Long>)
 
     private companion object {
         const val TEAM_FUND_ID = 0L

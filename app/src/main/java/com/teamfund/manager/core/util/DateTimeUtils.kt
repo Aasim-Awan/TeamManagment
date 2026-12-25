@@ -6,66 +6,53 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
 
 object DateTimeUtils {
 
-    private val dateFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy")
-    private val dateTimeFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy • hh:mm a")
-    private val timeFormatter = DateTimeFormatter.ofPattern("hh:mm a")
+    private val dayMonth = DateTimeFormatter.ofPattern("d MMM")
+    private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy")
+    private val weekday = DateTimeFormatter.ofPattern("EEEE d MMM")
+    private val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
     private val monthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
-    private val dayHeaderFormatter = DateTimeFormatter.ofPattern("EEE, MMM d")
+    private val monthFormatter = DateTimeFormatter.ofPattern("MMMM")
 
+    /** "Today", "Yesterday", "6 Dec", or "6 Dec 2025" for another year. */
     fun formatDate(timestamp: Long): String {
-        val date = Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .toLocalDate()
-        
+        val date = toLocalDate(timestamp)
         val today = LocalDate.now()
-        val yesterday = today.minusDays(1)
-
-        return when (date) {
-            today -> "Today"
-            yesterday -> "Yesterday"
-            else -> date.format(dateFormatter)
+        return when {
+            date == today -> "Today"
+            date == today.minusDays(1) -> "Yesterday"
+            date.year == today.year -> date.format(dayMonth)
+            else -> date.format(dayMonthYear)
         }
     }
 
-    fun formatAbsoluteDate(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .toLocalDate()
-            .format(dateFormatter)
-    }
+    /** "Sunday 20 Dec". */
+    fun formatWeekday(timestamp: Long): String = toLocalDate(timestamp).format(weekday)
 
-    fun formatDateTime(timestamp: Long): String {
-        val zdt = Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-        val date = zdt.toLocalDate()
-        val today = LocalDate.now()
-        val yesterday = today.minusDays(1)
+    fun formatTime(timestamp: Long): String =
+        Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).format(timeFormatter)
 
-        val timeStr = zdt.format(timeFormatter)
+    /** "December", with the year when it is not this one. */
+    fun formatMonth(month: YearMonth): String =
+        month.format(if (month.year == LocalDate.now().year) monthFormatter else monthYearFormatter)
 
-        return when (date) {
-            today -> "Today, $timeStr"
-            yesterday -> "Yesterday, $timeStr"
-            else -> zdt.format(dateTimeFormatter)
+    /** "Today", "Tomorrow" or "In 6 days". */
+    fun formatDaysAway(timestamp: Long): String =
+        when (val days = ChronoUnit.DAYS.between(LocalDate.now(), toLocalDate(timestamp))) {
+            0L -> "Today"
+            1L -> "Tomorrow"
+            else -> "In $days days"
         }
-    }
 
-    fun formatMonthYear(timestamp: Long): String {
-        return Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .format(monthYearFormatter)
-    }
-
-    fun parseDate(dateStr: String): Long {
-        return try {
-            val date = LocalDate.parse(dateStr, dateFormatter)
-            date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        } catch (e: Exception) {
-            System.currentTimeMillis()
-        }
+    /** Moves [timestamp] to the day of [dayMillis] and keeps its time. */
+    fun withDate(timestamp: Long, dayMillis: Long): Long {
+        val zone = ZoneId.systemDefault()
+        val time = Instant.ofEpochMilli(timestamp).atZone(zone).toLocalTime()
+        return toLocalDate(dayMillis).atTime(time).atZone(zone).toInstant().toEpochMilli()
     }
 
     /** Material DatePicker uses UTC midnight; convert to local start-of-day millis. */
@@ -80,15 +67,6 @@ object DateTimeUtils {
         return localDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     }
 
-    /** Start (inclusive) and end (exclusive) of the current calendar month in local time. */
-    fun currentMonthRange(now: Long = System.currentTimeMillis()): LongRange {
-        val month = toYearMonth(now)
-        val zone = ZoneId.systemDefault()
-        val start = month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val endExclusive = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        return start until endExclusive
-    }
-
     fun toYearMonth(timestamp: Long): YearMonth =
         YearMonth.from(Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()))
 
@@ -97,15 +75,4 @@ object DateTimeUtils {
 
     fun isBeforeToday(timestamp: Long): Boolean = toLocalDate(timestamp).isBefore(LocalDate.now())
 
-    fun formatMonthYear(month: YearMonth): String = month.format(monthYearFormatter)
-
-    /** Day header such as "Today", "Yesterday" or "Mon, Nov 10". */
-    fun formatDayHeader(date: LocalDate): String {
-        val today = LocalDate.now()
-        return when (date) {
-            today -> "Today"
-            today.minusDays(1) -> "Yesterday"
-            else -> date.format(dayHeaderFormatter)
-        }
-    }
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch screen before Android 12. Android 12 and newer draw the launcher icon themselves; see drawable-v31. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/app_background" />
+    <item android:width="160dp" android:height="160dp" android:gravity="center"
+        android:drawable="@drawable/ic_launcher_round_background" />
+    <item android:width="240dp" android:height="240dp" android:gravity="center"
+        android:drawable="@drawable/ic_app_logo_foreground" />
+</layer-list>

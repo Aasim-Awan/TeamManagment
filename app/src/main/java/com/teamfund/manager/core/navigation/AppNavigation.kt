@@ -1,360 +1,203 @@
 package com.teamfund.manager.core.navigation
 
-import com.teamfund.manager.feature.allexpenses.AllExpensesScreen
-import com.teamfund.manager.feature.allexpenses.AllExpensesViewModel
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.teamfund.manager.core.common.AppContainer
-import com.teamfund.manager.feature.contributions.AddContributionScreen
-import com.teamfund.manager.feature.contributions.ContributionsScreen
-import com.teamfund.manager.feature.contributions.ContributionsViewModel
-import com.teamfund.manager.feature.dashboard.DashboardScreen
-import com.teamfund.manager.feature.dashboard.DashboardViewModel
-import com.teamfund.manager.feature.expenses.AddExpenseScreen
-import com.teamfund.manager.feature.expenses.ExpenseDetailScreen
-import com.teamfund.manager.feature.expenses.ExpensesScreen
-import com.teamfund.manager.feature.expenses.ExpensesViewModel
-import com.teamfund.manager.feature.matches.AddMatchScreen
-import com.teamfund.manager.feature.matches.MatchDetailScreen
-import com.teamfund.manager.feature.matches.MatchesScreen
-import com.teamfund.manager.feature.matches.MatchesViewModel
-import com.teamfund.manager.feature.reports.ReportsScreen
-import com.teamfund.manager.feature.reports.ReportsViewModel
+import com.teamfund.manager.feature.expenses.CostScreen
+import com.teamfund.manager.feature.expenses.SpentScreen
+import com.teamfund.manager.feature.history.HistoryScreen
 import com.teamfund.manager.feature.kit.KitScreen
 import com.teamfund.manager.feature.kit.KitViewModel
+import com.teamfund.manager.feature.matches.FinishMatchScreen
+import com.teamfund.manager.feature.matches.MatchFormScreen
+import com.teamfund.manager.feature.matches.MatchesScreen
+import com.teamfund.manager.feature.matches.MatchesViewModel
+import com.teamfund.manager.feature.matches.ResultScreen
+import com.teamfund.manager.feature.matches.StatsScreen
+import com.teamfund.manager.feature.settings.DuesScreen
+import com.teamfund.manager.feature.settings.SeasonsScreen
 import com.teamfund.manager.feature.settings.SettingsScreen
-import com.teamfund.manager.feature.settings.SettingsViewModel
-import com.teamfund.manager.feature.settlements.SettlementsScreen
-import com.teamfund.manager.feature.settlements.SettlementsViewModel
-import com.teamfund.manager.feature.team.AddPlayerScreen
+import com.teamfund.manager.feature.team.AmountScreen
 import com.teamfund.manager.feature.team.CreateTeamScreen
-import com.teamfund.manager.feature.team.PlayerDetailScreen
-import com.teamfund.manager.feature.team.TeamRosterScreen
+import com.teamfund.manager.feature.team.EditPlayerScreen
+import com.teamfund.manager.feature.team.PlayerScreen
+import com.teamfund.manager.feature.team.RecordKind
+import com.teamfund.manager.feature.team.RecordScreen
+import com.teamfund.manager.feature.team.RulesScreen
+import com.teamfund.manager.feature.team.TeamScreen
 import com.teamfund.manager.feature.team.TeamViewModel
 
+private fun id(name: String) = navArgument(name) { type = NavType.LongType }
+private fun optionalId(name: String) = navArgument(name) { type = NavType.LongType; defaultValue = 0L }
+
+private fun NavBackStackEntry.id(name: String): Long = arguments?.getLong(name) ?: 0L
+private fun NavBackStackEntry.optionalId(name: String): Long? = id(name).takeIf { it != 0L }
+
 @Composable
-fun AppNavigation(
-    navController: NavHostController,
-    appContainer: AppContainer
-) {
-    NavHost(
-        navController = navController,
-        startDestination = Screen.Dashboard.route
-    ) {
-        // 1. Dashboard
-        composable(Screen.Dashboard.route) {
-            val viewModel: DashboardViewModel = viewModel(
-                factory = DashboardViewModel.Factory(
-                    appContainer.repository,
-                    appContainer.userPreferencesRepository,
-                    appContainer.calculatePlayerBalancesUseCase,
-                    appContainer.calculateTeamBalanceUseCase
-                )
-            )
-            DashboardScreen(
-                viewModel = viewModel,
-                onNavigateToAddMatch = { navController.navigate(Screen.AddMatch.createRoute()) },
-                onNavigateToAddExpense = { navController.navigate(Screen.AddExpense.createRoute()) },
-                onNavigateToAddContribution = { navController.navigate(Screen.AddContribution.createRoute()) },
-                onNavigateToSettlements = { navController.navigate(Screen.Settlements.route) },
-                onNavigateToMatches = { navController.navigateToTab(Screen.Matches.route) },
-                onNavigateToTeam = { navController.navigateToTab(Screen.TeamRoster.route) },
-                onNavigateToExpenses = { navController.navigate(Screen.Expenses.route) },
-                // All expenses is a bottom-bar tab, so open it the same way the bar does.
-                onNavigateToAllExpenses = { navController.navigateToTab(Screen.AllExpenses.route) },
-                onNavigateToContributions = { navController.navigate(Screen.Contributions.route) },
-                onNavigateToReports = { navController.navigateToTab(Screen.Reports.route) },
-                onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
-                onNavigateToMatchDetail = { matchId -> navController.navigate(Screen.MatchDetail.createRoute(matchId)) }
-            )
-        }
+fun AppNavigation(navController: NavHostController, appContainer: AppContainer, team: TeamViewModel) {
+    val matches: MatchesViewModel = viewModel(
+        factory = MatchesViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository)
+    )
+    val go: (String) -> Unit = { navController.navigate(it) }
 
-        // 2. Matches Screen
-        composable(Screen.Matches.route) {
-            val viewModel: MatchesViewModel = viewModel(
-                factory = MatchesViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository)
-            )
-            MatchesScreen(
-                viewModel = viewModel,
-                onNavigateToAddMatch = { navController.navigate(Screen.AddMatch.createRoute()) },
-                onNavigateToMatchDetail = { matchId -> navController.navigate(Screen.MatchDetail.createRoute(matchId)) }
-            )
-        }
-
-        // 3. Add / Edit Match Screen
-        composable(
-            route = Screen.AddMatch.route,
-            arguments = listOf(navArgument("matchId") {
-                type = NavType.LongType
-                defaultValue = -1L
-            })
-        ) { backStackEntry ->
-            val matchIdArg = backStackEntry.arguments?.getLong("matchId")
-            val matchId = if (matchIdArg != null && matchIdArg > 0L) matchIdArg else null
-            val viewModel: MatchesViewModel = viewModel(
-                factory = MatchesViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository)
-            )
-            AddMatchScreen(
-                viewModel = viewModel,
-                matchId = matchId,
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        // 4. Match Detail Screen
-        composable(
-            route = Screen.MatchDetail.route,
-            arguments = listOf(navArgument("matchId") { type = NavType.LongType })
-        ) { backStackEntry ->
-            val matchId = backStackEntry.arguments?.getLong("matchId") ?: 0L
-            val viewModel: MatchesViewModel = viewModel(
-                factory = MatchesViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository)
-            )
-            MatchDetailScreen(
-                matchId = matchId,
-                viewModel = viewModel,
-                onNavigateToAddExpense = { mId -> navController.navigate(Screen.AddExpense.createRoute(mId)) },
-                onNavigateToEditMatch = { mId -> navController.navigate(Screen.AddMatch.createRoute(mId)) },
-                onNavigateToExpenseDetail = { id -> navController.navigate(Screen.ExpenseDetail.createRoute(id)) },
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        // 5. Team Roster Screen
-        composable(Screen.TeamRoster.route) {
-            val viewModel: TeamViewModel = viewModel(
-                factory = TeamViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository, appContainer.calculatePlayerBalancesUseCase)
-            )
-            TeamRosterScreen(
-                viewModel = viewModel,
-                onNavigateToAddPlayer = { navController.navigate(Screen.AddPlayer.createRoute()) },
-                onNavigateToPlayerDetail = { playerId -> navController.navigate(Screen.PlayerDetail.createRoute(playerId)) }
-            )
-        }
-
-        // 6. Add / Edit Player Screen
-        composable(
-            route = Screen.AddPlayer.route,
-            arguments = listOf(navArgument("playerId") {
-                type = NavType.LongType
-                defaultValue = -1L
-            })
-        ) { backStackEntry ->
-            val playerIdArg = backStackEntry.arguments?.getLong("playerId")
-            val playerId = if (playerIdArg != null && playerIdArg > 0L) playerIdArg else null
-            val viewModel: TeamViewModel = viewModel(
-                factory = TeamViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository, appContainer.calculatePlayerBalancesUseCase)
-            )
-            AddPlayerScreen(
-                viewModel = viewModel,
-                playerId = playerId,
-                onBackClick = { navController.popBackStack() },
-                onOpenExistingPlayer = { id ->
-                    navController.navigate(Screen.PlayerDetail.createRoute(id)) {
-                        popUpTo(Screen.AddPlayer.route) { inclusive = true }
-                    }
-                }
-            )
-        }
-
-        // 7. Player Detail Screen
-        composable(
-            route = Screen.PlayerDetail.route,
-            arguments = listOf(navArgument("playerId") { type = NavType.LongType })
-        ) { backStackEntry ->
-            val playerId = backStackEntry.arguments?.getLong("playerId") ?: 0L
-            val viewModel: TeamViewModel = viewModel(
-                factory = TeamViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository, appContainer.calculatePlayerBalancesUseCase)
-            )
-            PlayerDetailScreen(
-                playerId = playerId,
-                viewModel = viewModel,
-                onNavigateToAddContribution = { pId -> navController.navigate(Screen.AddContribution.createRoute(pId)) },
-                onNavigateToEditPlayer = { pId -> navController.navigate(Screen.AddPlayer.createRoute(pId)) },
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        // All Expenses ledger (every expense, contribution, settlement and charge)
-        composable(Screen.AllExpenses.route) {
-            val viewModel: AllExpensesViewModel = viewModel(
-                factory = AllExpensesViewModel.Factory(
-                    appContainer.repository,
-                    appContainer.userPreferencesRepository,
-                    appContainer.calculatePlayerBalancesUseCase
-                )
-            )
-            AllExpensesScreen(
-                viewModel = viewModel,
-                onNavigateToExpenseDetail = { expenseId -> navController.navigate(Screen.ExpenseDetail.createRoute(expenseId)) },
-                onNavigateToPlayerDetail = { playerId -> navController.navigate(Screen.PlayerDetail.createRoute(playerId)) }
-            )
-        }
-
-        // 8. Expenses Log Screen
-        composable(Screen.Expenses.route) {
-            val viewModel: ExpensesViewModel = viewModel(
-                factory = ExpensesViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository, appContainer.calculateExpenseSharesUseCase)
-            )
-            ExpensesScreen(
-                viewModel = viewModel,
-                onNavigateToAddExpense = { navController.navigate(Screen.AddExpense.createRoute()) },
-                onNavigateToExpenseDetail = { expenseId -> navController.navigate(Screen.ExpenseDetail.createRoute(expenseId)) },
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        // 9. Add Expense Screen
-        composable(
-            route = Screen.AddExpense.route,
-            arguments = listOf(
-                navArgument("matchId") {
-                    type = NavType.LongType
-                    defaultValue = -1L
-                },
-                navArgument("expenseId") {
-                    type = NavType.LongType
-                    defaultValue = -1L
-                }
-            )
-        ) { backStackEntry ->
-            val matchIdArg = backStackEntry.arguments?.getLong("matchId")
-            val matchId = if (matchIdArg != null && matchIdArg > 0L) matchIdArg else null
-            
-            val expenseIdArg = backStackEntry.arguments?.getLong("expenseId")
-            val expenseId = if (expenseIdArg != null && expenseIdArg > 0L) expenseIdArg else null
-
-            val viewModel: ExpensesViewModel = viewModel(
-                factory = ExpensesViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository, appContainer.calculateExpenseSharesUseCase)
-            )
-            AddExpenseScreen(
-                viewModel = viewModel,
-                matchId = matchId,
-                expenseId = expenseId,
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        // 9.1 Expense Detail Screen
-        composable(
-            route = Screen.ExpenseDetail.route,
-            arguments = listOf(navArgument("expenseId") { type = NavType.LongType })
-        ) { backStackEntry ->
-            val expenseId = backStackEntry.arguments?.getLong("expenseId") ?: 0L
-            val viewModel: ExpensesViewModel = viewModel(
-                factory = ExpensesViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository, appContainer.calculateExpenseSharesUseCase)
-            )
-            ExpenseDetailScreen(
-                expenseId = expenseId,
-                viewModel = viewModel,
-                onNavigateToEditExpense = { id -> navController.navigate(Screen.AddExpense.createRoute(expenseId = id)) },
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        // 10. Contributions Screen
-        composable(Screen.Contributions.route) {
-            val viewModel: ContributionsViewModel = viewModel(
-                factory = ContributionsViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository)
-            )
-            ContributionsScreen(
-                viewModel = viewModel,
-                onNavigateToAddContribution = { navController.navigate(Screen.AddContribution.createRoute()) },
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        // 11. Add Contribution Screen
-        composable(
-            route = Screen.AddContribution.route,
-            arguments = listOf(navArgument("playerId") {
-                type = NavType.LongType
-                defaultValue = -1L
-            })
-        ) { backStackEntry ->
-            val playerIdArg = backStackEntry.arguments?.getLong("playerId")
-            val playerId = if (playerIdArg != null && playerIdArg > 0L) playerIdArg else null
-            val viewModel: ContributionsViewModel = viewModel(
-                factory = ContributionsViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository)
-            )
-            AddContributionScreen(
-                viewModel = viewModel,
-                preselectedPlayerId = playerId,
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        // 12. Settlements Screen
-        composable(Screen.Settlements.route) {
-            val viewModel: SettlementsViewModel = viewModel(
-                factory = SettlementsViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository, appContainer.calculatePlayerBalancesUseCase)
-            )
-            SettlementsScreen(
-                viewModel = viewModel,
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        // 13. Reports Screen
-        composable(Screen.Reports.route) {
-            val viewModel: ReportsViewModel = viewModel(
-                factory = ReportsViewModel.Factory(
-                    appContainer.repository,
-                    appContainer.userPreferencesRepository,
-                    appContainer.calculatePlayerBalancesUseCase,
-                    appContainer.calculateTeamBalanceUseCase,
-                    appContainer.calculateExpenseSharesUseCase
-                )
-            )
-            ReportsScreen(viewModel = viewModel)
-        }
-
-        // 14. Settings Screen
-        composable(Screen.Settings.route) {
-            val viewModel: SettingsViewModel = viewModel(
-                factory = SettingsViewModel.Factory(
-                    appContainer.repository,
-                    appContainer.userPreferencesRepository,
-                    appContainer.calculateExpenseSharesUseCase
-                )
-            )
-            SettingsScreen(
-                viewModel = viewModel,
-                onNavigateToCreateTeam = { navController.navigate(Screen.CreateTeam.route) },
-                onNavigateToKit = { navController.navigate(Screen.Kit.route) },
-                onBackClick = { navController.popBackStack() }
-            )
-        }
-
-        composable(Screen.Kit.route) {
-            val viewModel: KitViewModel = viewModel(
-                factory = KitViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository)
-            )
-            KitScreen(viewModel = viewModel, onBackClick = { navController.popBackStack() })
-        }
-
-        // 15. Create Team Screen
-        composable(Screen.CreateTeam.route) {
-            CreateTeamScreen(
-                repository = appContainer.repository,
-                userPreferencesRepository = appContainer.userPreferencesRepository,
-                onBackClick = { navController.popBackStack() }
-            )
-        }
+    // Leaves [entry] only while it is on top: a double tap, or a save that ends after the user
+    // has already gone back, must not close the screen behind it.
+    fun leave(entry: NavBackStackEntry) {
+        if (navController.currentBackStackEntry == entry) navController.popBackStack()
     }
-}
 
-/** Opens a bottom-bar tab the same way the bar does: one copy per tab, state saved and restored. */
-fun NavHostController.navigateToTab(route: String) {
-    navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
+    fun replace(entry: NavBackStackEntry, route: String) {
+        if (navController.currentBackStackEntry != entry) return
+        navController.popBackStack()
+        navController.navigate(route)
+    }
+
+    NavHost(
+        navController,
+        startDestination = Routes.TEAM,
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None }
+    ) {
+        composable(Routes.TEAM) {
+            TeamScreen(
+                team,
+                onSettings = { go(Routes.SETTINGS) },
+                onNewTeam = { go(Routes.START) },
+                onPlayer = { go(Routes.player(it)) },
+                onSpent = { go(Routes.spent()) },
+                onNewMatch = { go(Routes.match()) },
+                onNewPlayer = { go(Routes.editPlayer()) },
+                onDues = { go(Routes.DUES) }
+            )
+        }
+        composable(Routes.MATCHES) {
+            MatchesScreen(
+                team,
+                onSeasons = { go(Routes.SEASONS) },
+                onNewMatch = { go(Routes.match()) },
+                onUpcoming = { go(Routes.match(it)) },
+                onFinish = { go(Routes.finish(it)) },
+                onResult = { go(Routes.result(it)) }
+            )
+        }
+        composable(Routes.HISTORY) {
+            HistoryScreen(team, onExpense = { go(Routes.cost(it)) }, onRecord = { kind, id -> go(Routes.record(kind, id)) })
+        }
+
+        composable(Routes.START) { entry -> CreateTeamScreen(team, onBack = { leave(entry) }, onCreated = { leave(entry) }) }
+        composable(Routes.PLAYER, listOf(id("playerId"))) { entry ->
+            val playerId = entry.id("playerId")
+            PlayerScreen(
+                playerId, team,
+                onBack = { leave(entry) },
+                onEdit = { go(Routes.editPlayer(playerId)) },
+                onAmount = { go(Routes.amount(playerId, it)) },
+                onExpense = { go(Routes.cost(it)) },
+                onRecord = { kind, id -> go(Routes.record(kind, id)) },
+                onHistory = { go(Routes.entries(playerId)) }
+            )
+        }
+        composable(Routes.ENTRIES, listOf(id("playerId"))) { entry ->
+            HistoryScreen(
+                team, onExpense = { go(Routes.cost(it)) }, onRecord = { kind, id -> go(Routes.record(kind, id)) },
+                onlyPlayerId = entry.id("playerId"), onBack = { leave(entry) }
+            )
+        }
+        composable(Routes.EDIT_PLAYER, listOf(optionalId("playerId"))) { entry ->
+            EditPlayerScreen(
+                entry.optionalId("playerId"), team,
+                onBack = { leave(entry) },
+                onOpenPlayer = { replace(entry, Routes.player(it)) },
+                onRemoved = { navController.popBackStack(Routes.TEAM, inclusive = false) }
+            )
+        }
+        composable(Routes.AMOUNT, listOf(id("playerId"), navArgument("toPlayer") { type = NavType.BoolType })) { entry ->
+            AmountScreen(
+                entry.id("playerId"), entry.arguments?.getBoolean("toPlayer") ?: false, team,
+                onBack = { leave(entry) }, onSaved = { leave(entry) }
+            )
+        }
+        composable(Routes.RECORD, listOf(id("id"))) { entry ->
+            RecordScreen(
+                RecordKind.valueOf(entry.arguments?.getString("kind") ?: RecordKind.PAYMENT.name), entry.id("id"), team,
+                onBack = { leave(entry) }, onRules = { go(Routes.RULES) }
+            )
+        }
+        composable(Routes.RULES) { entry -> RulesScreen { leave(entry) } }
+
+        composable(Routes.SPENT, listOf(optionalId("matchId"), optionalId("expenseId"))) { entry ->
+            SpentScreen(
+                entry.optionalId("expenseId"), entry.optionalId("matchId"), team,
+                onBack = { leave(entry) }, onSaved = { leave(entry) }
+            )
+        }
+        composable(Routes.COST, listOf(id("expenseId"))) { entry ->
+            val expenseId = entry.id("expenseId")
+            CostScreen(
+                expenseId, team, onBack = { leave(entry) },
+                onEdit = { go(Routes.spent(expenseId = expenseId)) }, onPlayer = { go(Routes.player(it)) }
+            )
+        }
+        composable(Routes.MATCH, listOf(optionalId("matchId"))) { entry ->
+            MatchFormScreen(
+                entry.optionalId("matchId"), team, matches,
+                onBack = { leave(entry) },
+                onFinish = { replace(entry, Routes.finish(it)) },
+                onRemoved = { navController.popBackStack(Routes.MATCHES, inclusive = false) || navController.popBackStack(Routes.TEAM, inclusive = false) }
+            )
+        }
+        composable(Routes.FINISH, listOf(id("matchId"))) { entry ->
+            val matchId = entry.id("matchId")
+            FinishMatchScreen(
+                matchId, team, matches,
+                onBack = { leave(entry) },
+                onEditFixture = { go(Routes.match(matchId)) },
+                onDone = {
+                    // Changing a result came from the result screen; finishing one ends on it.
+                    if (navController.previousBackStackEntry?.destination?.route == Routes.RESULT) leave(entry)
+                    else replace(entry, Routes.result(matchId))
+                }
+            )
+        }
+        composable(Routes.RESULT, listOf(id("matchId"))) { entry ->
+            val matchId = entry.id("matchId")
+            ResultScreen(
+                matchId, team, matches,
+                onBack = { leave(entry) },
+                onEdit = { go(Routes.finish(matchId)) },
+                onAddCost = { go(Routes.spent(matchId = matchId)) },
+                onExpense = { go(Routes.cost(it)) },
+                onStats = { go(Routes.stats(matchId)) }
+            )
+        }
+        composable(Routes.STATS, listOf(id("matchId"))) { entry ->
+            StatsScreen(entry.id("matchId"), team, matches) { leave(entry) }
+        }
+
+        composable(Routes.SETTINGS) { entry ->
+            SettingsScreen(
+                team,
+                onBack = { leave(entry) },
+                onDues = { go(Routes.DUES) },
+                onSeasons = { go(Routes.SEASONS) },
+                onKit = { go(Routes.KIT) },
+                onRules = { go(Routes.RULES) },
+                onDeleted = { navController.popBackStack(Routes.TEAM, inclusive = false) }
+            )
+        }
+        composable(Routes.DUES) { entry -> DuesScreen(team) { leave(entry) } }
+        composable(Routes.SEASONS) { entry -> SeasonsScreen(team) { leave(entry) } }
+        composable(Routes.KIT) { entry ->
+            val kit: KitViewModel = viewModel(factory = KitViewModel.Factory(appContainer.repository, appContainer.userPreferencesRepository))
+            KitScreen(kit) { leave(entry) }
+        }
     }
 }

@@ -57,6 +57,12 @@ class TeamFundRepositoryImpl(
         return if (team.id != 0L) team.id else id
     }
 
+    override suspend fun createTeamWithPlayers(team: Team, playerNames: List<String>): Long = database.withTransaction {
+        val teamId = createTeam(team)
+        playerNames.forEach { addPlayer(Player(teamId = teamId, name = it)) }
+        teamId
+    }
+
     override suspend fun updateTeam(team: Team) {
         teamDao.updateTeam(team.toEntity())
     }
@@ -541,44 +547,64 @@ class TeamFundRepositoryImpl(
     }
 
     /** Moves the automatic ground-fee expense to the new fee, unless its amount or split was changed by hand. */
-    private suspend fun updateGroundFeeExpense(match: Match, previousFeeMinorUnits: Long) {
+    private suspend fun updateGroundFeeExpense(
+        match: Match,
+        previousFeeMinorUnits: Long,
+        playerIds: List<Long>,
+        previousPlayerIds: Set<Long>
+    ) {
         val expense = getExpensesForMatchFlow(match.id).first().firstOrNull {
             it.category == ExpenseCategory.GROUND &&
                 it.title.startsWith(GROUND_FEE_TITLE_PREFIX) &&
                 it.amountMinorUnits == previousFeeMinorUnits
         } ?: return
+        if (match.groundFeeMinorUnits <= 0L) {
+            deleteExpense(expense.id)
+            return
+        }
         val shares = expense.shares
         if (shares.isEmpty() || shares.any { it.playerId == 0L }) return
         // An equal split differs only by the remainder, which is smaller than the number of players.
         val amounts = shares.map { it.shareAmountMinorUnits }
         if (amounts.max() - amounts.min() >= shares.size) return
 
-        val perPlayer = match.groundFeeMinorUnits / shares.size
-        val remainder = match.groundFeeMinorUnits % shares.size
+        // A split between the players who played follows a changed line-up; any other split keeps its players.
+        val sharedBy = shares.map { it.playerId }
+        val splitBetween = if (playerIds.isNotEmpty() && sharedBy.toSet() == previousPlayerIds) playerIds else sharedBy
         saveExpenseWithShares(
             expense.copy(amountMinorUnits = match.groundFeeMinorUnits),
-            shares.mapIndexed { index, share ->
-                share.copy(shareAmountMinorUnits = perPlayer + if (index == 0) remainder else 0L)
-            }
+            equalShares(match.groundFeeMinorUnits, splitBetween)
         )
     }
+
+    /** Equal split; the first player carries the remainder. */
+    private fun equalShares(amountMinorUnits: Long, playerIds: List<Long>): List<ExpenseShare> =
+        playerIds.mapIndexed { index, playerId ->
+            ExpenseShare(
+                playerId = playerId,
+                shareAmountMinorUnits = amountMinorUnits / playerIds.size + if (index == 0) amountMinorUnits % playerIds.size else 0L
+            )
+        }
 
     override suspend fun createGroundFeeExpenseForMatch(
         teamId: Long,
         match: Match,
         currencyCode: String,
-        previousFeeMinorUnits: Long
+        previousFeeMinorUnits: Long,
+        playerIds: List<Long>,
+        previousPlayerIds: Set<Long>
     ) {
-        if (match.groundFeeMinorUnits <= 0L || match.id <= 0L) return
+        if (match.id <= 0L) return
         // Only one ground-fee expense per match, so re-saving a match does not charge again.
         if (expenseDao.countExpensesForMatch(match.id, ExpenseCategory.GROUND) > 0) {
-            if (match.groundFeeMinorUnits != previousFeeMinorUnits) updateGroundFeeExpense(match, previousFeeMinorUnits)
+            if (match.groundFeeMinorUnits != previousFeeMinorUnits || playerIds.toSet() != previousPlayerIds) {
+                updateGroundFeeExpense(match, previousFeeMinorUnits, playerIds, previousPlayerIds)
+            }
             return
         }
-        val players = playerDao.getActivePlayersForTeam(teamId)
-        if (players.isEmpty()) return
-        val perPlayer = match.groundFeeMinorUnits / players.size
-        val remainder = match.groundFeeMinorUnits % players.size
+        if (match.groundFeeMinorUnits <= 0L) return
+        val sharedBy = playerIds.ifEmpty { playerDao.getActivePlayersForTeam(teamId).map { it.id } }
+        if (sharedBy.isEmpty()) return
         val expenseEntity = Expense(
             teamId = teamId,
             matchId = match.id,
@@ -589,13 +615,9 @@ class TeamFundRepositoryImpl(
             date = match.date,
             notes = match.venue
         ).toEntity()
-        val shares = players.mapIndexed { index, player ->
-            val shareAmount = perPlayer + if (index == 0) remainder else 0L
-            ExpenseShare(
-                playerId = player.id,
-                shareAmountMinorUnits = shareAmount
-            ).toEntity()
-        }
-        expenseDao.insertExpenseWithShares(expenseEntity, shares)
+        expenseDao.insertExpenseWithShares(
+            expenseEntity,
+            equalShares(match.groundFeeMinorUnits, sharedBy).map { it.toEntity() }
+        )
     }
 }
