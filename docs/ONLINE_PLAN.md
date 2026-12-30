@@ -5,9 +5,11 @@
 ## Owner's decisions (2026-12-30)
 
 1. A player sees **only their own amounts, plus the team's expenses**. Not what others owe.
-2. The **payment account does not go online**. Players pay outside the app, as today, and the payment is then updated in the app.
+2. The **payment account does not go online**. Players pay outside the app, as today. The player then taps **"I have paid"** and the captain (the head of the team) confirms.
 3. Team online is part of **Pro** (paid).
-4. The Firebase project is made with the owner's **official Google account**.
+4. **Firebase** for now, in a project made with the owner's **official Google account**.
+5. **Prices by country**, Rs 100 a month in Pakistan: the table under "Price". No daily plan.
+6. **Pro 1.1 has three things:** team online, automatic backup and the season report.
 
 ## In short
 
@@ -53,8 +55,6 @@ An expense shows no names, so a player cannot work out who paid for it or who sh
 1. The Team screen shows "Sam says they paid $28", with "Confirm" and "Not received".
 2. Confirm saves an ordinary payment, the same as "Mark paid", with Undo. **The fund never changes before the captain confirms.**
 
-"I have paid" is how decision 2 is understood here. If the owner meant that only the captain updates payments, leave it out: the rest of the plan stays the same and is smaller.
-
 ## How it works
 
 The captain's phone stays the original. The app sends a **copy** after each change, so there is nothing to merge.
@@ -83,14 +83,58 @@ The captain's phone stays the original. The app sends a **copy** after each chan
 
 ## Pro
 
-| Free | Pro |
+**Approved by the owner, 2026-12-30:**
+
+| Free, for ever | Pro 1.1 | Pro, later |
+|---|---|---|
+| Everything in version 1.0 | Team online for all of the captain's teams, with "I have paid" | Notifications: new cost, payment confirmed |
+| Opening a team with a code | Automatic backup | A second person who can edit |
+| Backup to a file by hand | Season report as a PDF with the team's name | |
+
+Nothing that is free in 1.0 moves to Pro, and there is no limit on players or matches in the free version.
+
+**Automatic backup** can go to the captain's own Google Drive, in the app's private folder, with the same Google sign-in. That costs us nothing and we never hold the file. It uses the backup file the app already makes. Check Google's rules for this Drive permission first.
+
+### Price
+
+The app is for the whole world (owner, 2026-12-30), so each country group has its own price. **Approved by the owner, 2026-12-30.**
+
+| Where | Monthly | Yearly | Monthly in dollars, about |
+|---|---|---|---|
+| Pakistan | Rs 100 | Rs 1,000 | $0.36 |
+| India | ₹49 | ₹399 | $0.53 |
+| Bangladesh | ৳50 | ৳500 | $0.40 |
+| Sri Lanka, Nepal, Afghanistan | Same level as Bangladesh | | $0.40 |
+| UAE, Saudi Arabia, Qatar, Kuwait, Oman, Bahrain | AED 9.99 or the same value | AED 79.99 | $2.70 |
+| United Kingdom | £2.49 | £19.99 | $3.20 |
+| United States, Canada, Europe | $2.99 or the same value | $24.99 | $2.99 |
+| Australia, New Zealand | A$4.49 or the same value | A$36.99 | $2.90 |
+| South Africa, West Indies and all others | Value of $0.99 | Value of $7.99 | $0.99 |
+
+Dollar values use the State Bank of Pakistan's [rates of 16 December 2026](https://www.sbp.org.pk/assets/document/mark-to-market-revaluation-exchange-rate-16-december-2026.pdf), with the dollar worked out as about Rs 276. Set the prices again from the day's rates before launch.
+
+What others charge, looked up 2026-12-30 (partly from other people's articles, which do not all agree):
+
+| App | Price |
 |---|---|
-| Everything in version 1.0, for ever | Team online for all of the captain's teams |
-| Opening a team with a code | |
+| CricHeroes Pro, India | [₹199 a month, ₹699 a year](https://iframe.cricheroes.in/cricheroes-pro) |
+| CricHeroes, US App Store | [$9.99 a month, $24.99 a year](https://apps.apple.com/us/app/cricheroes-cricket-live-score/id1222844050) |
+| Splitwise Pro, US | [About $4.99 a month, $39.99 a year](https://getfinny.app/blog/splitwise-pricing-2026) |
+| Heja Pro, US | [$13.49 a month, $99.99 a year](https://www.koachvolleyball.com/guides/team-app-cost-comparison) for a team |
+| TeamSnap | [From about $9 to $11 a month](https://www.koachvolleyball.com/guides/team-app-cost-comparison) for a team |
+| Spotify, Pakistan | About Rs 350 to 380 a month |
 
-Nothing that is free in 1.0 moves to Pro.
+So SquadTally starts below all of them: it is new and does less. Raising a price later is harder than lowering it, so do not go below these.
 
-- **Subscription**, monthly and yearly, because the online copy has a running cost. The owner sets the price in Play Console, by country.
+- **No daily plan.** [Google's list](https://support.google.com/googleplay/android-developer/answer/140504?hl=en) for renewing subscriptions starts at weekly. Rs 5 a day also comes to Rs 150 a month, more than the monthly plan. "About Rs 3 a day" can be said in the text instead.
+- **Free trial: one month**, so the captain can show it to the team. Google allows [3 days to 3 years](https://support.google.com/googleplay/android-developer/answer/12154973?hl=en).
+- **Google keeps a [service fee](https://support.google.com/googleplay/android-developer/answer/112622?hl=en)**, 15% or less for subscriptions, so about Rs 85 or more of each Rs 100 is left, before tax.
+- **Not checked:** the lowest price Google allows in each currency. Play Console shows it when the price is typed. Rs 100 and the other low prices depend on it.
+- **Payout:** a [guide for Pakistan](https://pakera.pk/google-play-console-payout-pakistan-wire-transfer/) says Google pays by wire from $100. At about Rs 85 for each captain that is about 325 monthly payments from Pakistan alone, or about 40 at $2.99. Check this in Play Console.
+- **Risk:** Google's page for [paying in Pakistan](https://support.google.com/googleplay/answer/2651410?hl=en&co=GENIE.CountryCode%3DPK) showed only Visa, Mastercard and JCB cards when it was read. Many captains may have no card. Check on a phone, in Google Play under Payments and subscriptions, whether a mobile balance or wallet can be used.
+
+### Rules for Pro
+
 - **Library:** Play Billing 9.1.0 from the shared standard. A new purchase must be [acknowledged within three days](https://developer.android.com/google/play/billing/integrate), or Google refunds it.
 - **Checking the purchase:** Google recommends a server for this. Start with the check on the phone plus App Check, without a server. Limit: a determined person could still get round it. Add a Cloud Function when there are enough buyers for that to matter; it needs a paid Firebase plan with a card.
 - **When Pro ends:** no record is lost. The copy stops updating, players see how old it is, and the captain can still turn it off and delete it. With Pro again it continues.
@@ -118,7 +162,7 @@ Nothing that is free in 1.0 moves to Pro.
 | 3. Captain | Sign-in, switch, sending the copy, codes | A change shows online; aeroplane mode loses nothing |
 | 4. Player | Code entry and read-only screen | A second phone shows the same sums and no other player's data |
 | 5. Claims | "I have paid", confirm, not received | The fund changes only on confirm, and only once |
-| 6. Pro | Subscription, restore, end of Pro | Test purchases pass: buy, pending, cancel, end, buy again |
+| 6. Pro | Subscription, restore, end of Pro, automatic backup, season report | Test purchases pass: buy, pending, cancel, end, buy again |
 | 7. Leaving | Turn off, new code, delete account | Nothing is left online |
 | 8. Texts | Everything below | No page promises what is no longer true |
 | 9. Release | Internal testing, then an update over 1.0 | Old records are the same before and after |
@@ -161,17 +205,18 @@ Rough estimate, not measured:
 
 That is about **500 active teams** a day before the free amount ends. On the free plan the online part then stops until the next day; it does not send a bill. With paying teams the owner can move to the paid plan, with a budget alert.
 
-## Still to decide, before step 1
+## Still open, before step 1
 
-1. Is "I have paid" right, or does only the captain update payments?
-2. Price, monthly and yearly, and whether there is a free trial. *Suggestion: a trial, so a captain can show it to the team first.*
-3. The exact address of the official Google account. Keep it out of this file: the repository is public today.
+1. The one-month free trial: suggested, not yet confirmed.
+2. How captains without a card can pay.
+3. Whether Google allows the low prices (Rs 100, ₹49, ৳50). If not, use the lowest price it allows.
+4. The exact address of the official Google account. Keep it out of this file: the repository is public today.
 
 ## Is it wanted?
 
-Before building, ask the first teams on 1.0: do players ask the captain what they owe, is the shared picture not enough, and would the captain pay for this? If few say yes, automatic backup may be the better Pro feature.
+Before building, ask the first teams on 1.0: do players ask the captain what they owe, is the shared picture not enough, and would the captain pay for this? If few say yes, start Pro with automatic backup alone; it is much less work.
 
 ## Later, only if needed
 
-- Notifications: "a new cost was added", "your payment was confirmed".
+- Notifications, as in the Pro list.
 - A second person who can edit. A much larger job: every record needs an ID that is unique across phones, deleted records must be tracked, and the database needs a migration.
