@@ -10,6 +10,7 @@
 4. **Firebase** for now, in a project made with the owner's **official Google account**.
 5. **Prices by country**, Rs 100 a month in Pakistan: the table under "Price". No daily plan.
 6. **Pro 1.1 has three things:** team online, automatic backup and the season report.
+7. **The website moves** from `gemstack12` to the new SquadTally Firebase project, together with this work.
 
 ## In short
 
@@ -164,7 +165,7 @@ So SquadTally starts below all of them: it is new and does less. Raising a price
 | 5. Claims | "I have paid", confirm, not received | The fund changes only on confirm, and only once |
 | 6. Pro | Subscription, restore, end of Pro, automatic backup, season report | Test purchases pass: buy, pending, cancel, end, buy again |
 | 7. Leaving | Turn off, new code, delete account | Nothing is left online |
-| 8. Texts | Everything below | No page promises what is no longer true |
+| 8. Website and texts | Move the site, then everything below | Old and new links work, and no page promises what is no longer true |
 | 9. Release | Internal testing, then an update over 1.0 | Old records are the same before and after |
 
 Each step needs the owner's yes before code.
@@ -174,6 +175,19 @@ Each step needs the owner's yes before code.
 **Gradle (steps 2, 3 and 6, ask first):** Google services plugin, Firebase BoM, Auth, Firestore, App Check, Google sign-in, Play Billing. Versions from `~/.claude/android-toolchain.md` (BoM 35.2.0; the project still lists 34.15.0, unused). The app gets the internet permission. Check the app size and the release build again.
 
 **Tests:** what is in each document (no phone number, note, account or other player's name), code format, claim to payment, two phones, end of Pro, and the update from 1.0.
+
+## Moving the website
+
+The site is live since 2026-12-30 at https://squadtally.web.app, in the project `gemstack12`. A site cannot be handed from one Firebase project to another, and a `web.app` name belongs to one site at a time. So the new project gets a **new address**, and the old one must keep working: version 1.0 on people's phones opens `squadtally.web.app/privacy`.
+
+1. Decide the address first. *Suggestion: an own domain, for example squadtally.app if it is free. It can move between projects later without changing. It costs money every year.* Without one, choose another `web.app` name.
+2. In the new project create the site. Change the project in `.firebaserc`, the site in `firebase.json`, and the address in `web/` (links, `sitemap.xml`, `robots.txt`).
+3. Deploy there, with the new texts below, and check all four pages signed out.
+4. Change `privacyPolicyUrl` in `gradle.properties` before the 1.1 build.
+5. Change the addresses in Play Console: website, privacy policy, delete account. Also in `store-assets/listing.md`, `docs/WEBSITE.md` and the AdMob or Google sign-in settings, if used by then.
+6. Last, make the old site send every page to the same page on the new one (a permanent redirect). **Do not delete the old site**, or the privacy link in version 1.0 stops working.
+
+Done when: old and new links both open the right page, and GemStack's site is unchanged.
 
 ## Texts that stop being true
 
@@ -210,7 +224,8 @@ That is about **500 active teams** a day before the free amount ends. On the fre
 1. The one-month free trial: suggested, not yet confirmed.
 2. How captains without a card can pay.
 3. Whether Google allows the low prices (Rs 100, ₹49, ৳50). If not, use the lowest price it allows.
-4. The exact address of the official Google account. Keep it out of this file: the repository is public today.
+4. The website's address after the move: an own domain or another `web.app` name.
+5. The exact address of the official Google account. Keep it out of this file: the repository is public today.
 
 ## Is it wanted?
 
