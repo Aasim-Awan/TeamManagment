@@ -64,6 +64,7 @@
 - Tool versions move to the shared standard after the first release.
 - Marketing (owner request 2026-12-25): 3 vertical videos, each in Urdu and English, and one landscape video for the Play listing (asked for 2026-12-30). All seven are in `promo/`, screens from `PromoFramesTest`, scripts and upload steps in `docs/PROMO_VIDEOS.md`. No music. Owner still has to watch them and upload the Play one to YouTube.
 - Store screenshots: redo later in the style of the global "Store screenshots" rule (owner, 2026-12-30: not now). Touches `scripts/build-store-assets.cjs`, `StoreScreenshotTest.kt` and `store-assets/`.
+- Team online (owner request 2026-12-30): plan only, in `docs/ONLINE_PLAN.md`, for version 1.1. Do not start before the first offline release is live and the owner says so.
 - Monetisation (advice 2026-12-25, not decided): first release free, no ads; a paid Pro version later.
 - Not built, for later: automatic reminders, a "Reminded" mark, automatic cloud backup, Urdu for the whole app.
 - All 9 bugs of the 2026-12-25 review are fixed in code; debug build and all unit tests pass (2026-12-25); still need a check on a phone. Fines saved before the fix stay paid; correct them by hand.
