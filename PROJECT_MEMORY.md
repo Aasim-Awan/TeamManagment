@@ -3,7 +3,7 @@
 ## Current state
 - Android app (Kotlin, Jetpack Compose, Room v10, DataStore). Name SquadTally, store title "SquadTally: Team Money Tracker". `applicationId` is `com.sainnovation.squadtally`; code namespace and folders stay `com.teamfund.manager`. Local-only, no backend, no internet permission.
 - Preparing for first Play release (`versionCode = 1`).
-- Branch `new-ui`. New UI is in the code (2026-12-25): three tabs (Team, Matches, History) and one Add button. Design artifact page "Simple version" is the reference.
+- Branch `main`. New UI is in the code (2026-12-25): three tabs (Team, Matches, History) and one Add button. Design artifact page "Simple version" is the reference.
 - `TeamViewModel` (one instance, created in `MainActivity`) holds `TeamState` for all screens: players, money, matches, seasons, dues, plus every money action and the message bar with Undo. `MatchesViewModel` saves matches and stats; `KitViewModel` handles kit.
 - Team: fund, to collect, who owes, one-tap "Mark paid" with Undo; player screen, other amounts, fines, change or remove a payment. No team yet = Welcome, then two-step setup.
 - Matches: past match without a result asks to be finished; Finish match = result, who played, match fee, ground fee, saved together.
@@ -66,7 +66,7 @@
 - The update prompt can only be tested with a Play-installed older version (internal testing).
 - Tool versions move to the shared standard after the first release.
 - Marketing (owner request 2026-12-25): 3 vertical videos, each in Urdu and English, and one landscape video for the Play listing (asked for 2026-12-30). All seven are in `promo/`, screens from `PromoFramesTest`, scripts and upload steps in `docs/PROMO_VIDEOS.md`. No music. Owner still has to watch them and upload the Play one to YouTube.
-- Team online (owner request 2026-12-30): plan only, for version 1.1. The detailed plan and all its work go on the branch `team-online` (owner, 2026-12-30), not on `new-ui`; `docs/ONLINE_PLAN.md` here is the first short version. Owner's decisions: a player sees only their own amounts plus team expenses; payment account stays off the server; part of Pro (paid); Firebase project under the official Google account. Open: whether players get "I have paid", and the price. Do not start before the first offline release is live and the owner says so.
+- Team online (owner request 2026-12-30): plan only, for version 1.1. The detailed plan and all its work go on the branch `team-online` (owner, 2026-12-30), not on `main`; `docs/ONLINE_PLAN.md` here is the first short version. Owner's decisions: a player sees only their own amounts plus team expenses; payment account stays off the server; part of Pro (paid); Firebase project under the official Google account. Open: whether players get "I have paid", and the price. Do not start before the first offline release is live and the owner says so.
 - Monetisation (advice 2026-12-25, not decided): first release free, no ads; a paid Pro version later.
 - Not built, for later: automatic reminders, a "Reminded" mark, automatic cloud backup, Urdu for the whole app.
 - All 9 bugs of the 2026-12-25 review are fixed in code; debug build and all unit tests pass (2026-12-25); still need a check on a phone. Fines saved before the fix stay paid; correct them by hand.
@@ -74,7 +74,7 @@
 - Repository and DAO methods used only by the old screens (share payments by id, per-player flows) are still there, unused.
 - Extra-to-fund reaches the fund balance only when players pay their shares; until then it is in "To collect from players".
 - R8 release build not yet run on a device (needs the signed build).
-- `new-ui` was merged into `main` on 2026-12-30; the bug fixes are in commit dee37ec.
+- `new-ui` was merged into `main` and deleted on 2026-12-30; work for 1.0 now goes on `main`; the bug fixes are in commit dee37ec.
 - `unslop` writing plugin not installed: adding its marketplace (`jlwin/unslop_ai`, unreviewed) was blocked by the permission classifier; owner can install via `/plugin`.
 - Smaller: hardcoded strings (no `strings.xml`), currency change relabels amounts, Room schema `3.json` has the same hash as `4.json`.
 
