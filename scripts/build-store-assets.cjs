@@ -13,28 +13,36 @@ const board = '#20231E', lime = '#D5F58A', paper = '#F3F4F1', spent = '#4A5043';
 const url = file => pathToFileURL(path.join(root, file)).href;
 
 const screens = [
-  ['01-team', 'See who has paid<br>and <b>who still owes</b>', 'Light and dark theme: team screen with $100 in the fund, $105 to collect, and five players who still owe, each with a Mark paid button.'],
-  ['02-remind', 'The reminder<br>is <b>already written</b>', 'Light and dark theme: reminder for one player listing each charge, the total and where to pay, with a button to open the chat.'],
-  ['03-split', '<b>Split a cost</b><br>in seconds', 'Cost form with $120 for the ground, shared by everyone. Eight players are charged $15 each.'],
-  ['04-share', '<b>One picture</b><br>for the whole team', 'Picture to share showing the fund, what each player owes and who is paid up.'],
-  ['05-player', 'Every charge<br><b>has a reason</b>', 'Player screen with $28 to pay, the three charges behind it and an earlier payment.'],
-  ['06-match', 'The score and<br><b>the cost</b> together', 'Match result, 168/5 to 142/8, with the money to collect and the costs of that match.'],
-  ['07-totals', 'See where<br><b>the money went</b>', 'Totals for money in, money out and the fund, with spending by category.'],
-  ['08-backup', '<b>No account.</b><br>Back up to one file', 'Settings in the dark theme with dues, season, kit, message language, back up and restore.'],
+  ['01-team', ['Who still', 'owes?'], 'Team screen, half in the light and half in the dark theme, with $100 in the fund, $105 to collect, and five players who still owe, each with a Mark paid button.'],
+  ['02-remind', ['Already', 'written.'], 'Reminder for one player listing each charge, the total and where to pay, with a button to open the chat.'],
+  ['03-split', ['Split it', 'in seconds.'], 'Cost form with $120 for the ground, shared by everyone. Eight players are charged $15 each.'],
+  ['04-share', ['One picture,', 'whole team.'], 'Picture to share showing the fund, what each player owes and who is paid up.'],
+  ['05-player', ['Every charge', 'has a reason.'], 'Player screen with $28 to pay, the three charges behind it and an earlier payment.'],
+  ['06-match', ['The score.', 'The cost.'], 'Match result, 168/5 to 142/8, with the money to collect and the costs of that match.'],
+  ['07-totals', ['Where the', 'money went.'], 'Totals for money in, money out and the fund, with spending by category.'],
+  ['08-backup', ['No account.', 'One backup.'], 'Settings in the dark theme with dues, season, kit, message language, back up and restore.'],
 ];
 
 const font = (weight, file) => `@font-face{font-family:Barlow;font-weight:${weight};src:url("${url(`app/src/main/res/font/${file}.ttf`)}")}`;
+const condensed = `@font-face{font-family:Condensed;font-weight:600;src:url("${url('app/src/main/res/font/barlow_condensed_semibold.ttf')}")}`;
 const page = (background, body) => `<!doctype html><meta charset="utf-8"><style>${font(600, 'barlow_semibold')}${font(500, 'barlow_medium')}
 *{box-sizing:border-box;margin:0}body{font-family:Barlow;background:${background};overflow:hidden;position:relative}html,body{width:100%;height:100%}
 .pegs{display:flex}.pegs i{flex:1;border-radius:6px}</style>${body}`;
 const pegs = (filled, on, off, height, gap) =>
   `<div class="pegs" style="gap:${gap}px">${screens.map((_, i) => `<i style="height:${height}px;background:${i < filled ? on : off}"></i>`).join('')}</div>`;
 
-// A slim phone frame around a real screen; the first two images show light in front of dark.
-const inBothThemes = ['01-team', '02-remind'];
-const phone = (name, left, top, width) =>
-  `<img src="${url(`store-assets/raw/${name}.png`)}" style="position:absolute;left:${left}px;top:${top}px;width:${width}px;height:${width * 2}px;box-sizing:content-box;border:14px solid #0E100D;border-radius:58px;outline:3px solid #6B7263">`;
-const phones = name => inBothThemes.includes(name) ? phone(`${name}-dark`, 62, 520, 600) + phone(name, 330, 400, 660) : phone(name, 156, 400, 740);
+// Each image is one stroke of a tally. A slash runs across four images side by side, as in the app icon.
+function screenshot([name, [first, second]], index) {
+  const place = index % 4, onLime = index > 3, odd = place % 2 === 1, back = onLime ? lime : board;
+  const slash = `M${-60 - place * 1080} 1660L${4380 - place * 1080} 560`;
+  const screen = (file, style = '') => `<img src="${url(`store-assets/raw/${file}.png`)}" style="${style}">`;
+  // The first screen is cut by the same slash: light above, dark below.
+  const inDark = index === 0 ? `${screen(`${name}-dark`, 'clip-path:polygon(0 66%,100% 53%,100% 100%,0 100%)')}<svg width="700" height="1400"><path d="M-20 929L720 737" stroke="${lime}" stroke-width="16"/></svg>` : '';
+  return page(back, `<style>${condensed}h1{position:absolute;left:84px;top:70px;font:600 178px/.9 Condensed;letter-spacing:-.015em;white-space:nowrap;color:${onLime ? board : '#fff'}}h1 span{display:block;color:${onLime ? board : lime}}
+    svg{position:absolute;left:0;top:0}.phone{position:absolute;left:${odd ? 296 : 84}px;top:440px;width:700px;height:1400px;border-radius:54px;overflow:hidden;box-shadow:0 0 0 14px #0E100D,0 0 0 17px #6B7263}.phone img{position:absolute;left:0;top:0;width:700px;height:1400px}</style>
+    <svg width="1080" height="1920" stroke-linecap="round"><path d="M${odd ? 150 : 930} 560V1720" stroke="${onLime ? board : paper}" stroke-width="104"/><path d="${slash}" stroke="${back}" stroke-width="150"/><path d="${slash}" stroke="${onLime ? '#fff' : lime}" stroke-width="96"/></svg>
+    <h1>${first}<span>${second}</span></h1><div class="phone">${screen(name)}${inDark}</div>`);
+}
 
 // The tally in the app icon: four filled strokes and one slash drawn as a line.
 function tally() {
@@ -75,16 +83,10 @@ async function main() {
   fs.writeFileSync(path.join(output, 'icon-source.svg'), icon);
 
   const jobs = [['play-icon-512.png', 512, 512, page(board, icon)]];
-  screens.forEach(([name, title], index) => {
-    for (const raw of inBothThemes.includes(name) ? [name, `${name}-dark`] : [name]) {
-      if (!fs.existsSync(path.join(output, 'raw', `${raw}.png`))) throw Error(`Missing raw/${raw}.png. Run StoreScreenshotTest with the record flag first.`);
-    }
-    const onLime = index % 2 === 1, [box, word] = onLime ? [board, lime] : [lime, board];
-    jobs.push([`screenshots/${name}.png`, 1080, 1920, page(onLime ? lime : board, `<style>b{font-weight:600;background:${box};color:${word};padding:0 18px 6px;margin:0 -6px;border-radius:16px}</style><div style="position:absolute;left:84px;right:60px;top:72px">
-      ${pegs(index + 1, onLime ? board : lime, onLime ? '#B5D26F' : spent, 26, 10)}
-      <h1 style="margin-top:34px;font-size:92px;line-height:1.22;font-weight:600;letter-spacing:-1px;color:${onLime ? board : '#fff'}">${title}</h1></div>
-      ${phones(name)}`)]);
-  });
+  for (const raw of [...screens.map(([name]) => name), '01-team-dark']) {
+    if (!fs.existsSync(path.join(output, 'raw', `${raw}.png`))) throw Error(`Missing raw/${raw}.png. Run StoreScreenshotTest with the record flag first.`);
+  }
+  screens.forEach((entry, index) => jobs.push([`screenshots/${entry[0]}.png`, 1080, 1920, screenshot(entry, index)]));
   jobs.push(['feature-graphic-1024x500.png', 1024, 500, page(board, `<div style="position:absolute;left:64px;top:104px;width:500px">
     <div style="display:flex;align-items:center;gap:16px;color:#fff;font-size:30px;font-weight:600"><svg width="60" height="46" viewBox="22 28 66 50">${mark}</svg>SquadTally</div>
     <h1 style="margin:34px 0 38px;font-size:62px;line-height:1.06;font-weight:600;letter-spacing:-1px;color:#fff">Who has paid.<br>Who still owes.</h1>

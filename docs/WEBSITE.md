@@ -21,8 +21,5 @@ The Play buttons lead nowhere until the store listing is live. After that, set `
 ## Keep it correct
 
 - `web/privacy.html` has the text of `docs/PRIVACY_POLICY.md`. Change both.
-- Screenshots in `web/img` are made from `store-assets/raw`:
-
-```bash
-for p in 01-team:team 02-remind:remind 03-split:split 04-share:share 05-player:player 06-match:match 07-totals:totals 08-backup:backup; do cwebp -quiet -q 86 -resize 540 0 store-assets/raw/${p%%:*}.png -o web/img/${p##*:}.webp; done
-```
+- The home page tells one match as a scorebook. Its five pictures, `web/img/slip-*.webp`, are cut from real app screens with the made-up team: `won` and `costs` from `store-assets/raw/06-match.png`, `owing` from `01-team.png`, `message` from `02-remind.png`, and `paid` from `app/build/promo/video1-english-after.png` (made by `PromoFramesTest`). If a screen changes, cut it again: full width, 780 px wide, WebP. The amounts in the text must match the pictures.
+- After changing `web/style.css`, raise the number in `/style.css?v=2` on all four pages, so returning visitors do not get the old styles.

@@ -16,7 +16,7 @@
 - Splash: Android 12+ plays `drawable-v31/splash_tally.xml` once (700 ms), set in `values-v31` and `values-night-v31` themes (both are needed, because night wins over version). `MainActivity.finishSplashAnimation` lets it end. Older versions show the still logo.
 - Update prompt: `update/AppUpdateController.kt` (Play In-App Updates, flexible only, no forced update) and `UpdateSheet.kt`, shown only on the three main tabs. "Later" hides it until the app is opened again.
 - App-flow log: one tag, `SquadTally`, through `core/util/AppLog.kt`, also in release builds. Read with `adb logcat -s SquadTally`. Never log names, numbers, accounts or amounts.
-- Website: `web/` with home, privacy, terms and delete-account; `firebase.json` names its own site `squadtally` in project `gemstack12`. Not live. Steps in `docs/WEBSITE.md`.
+- Website: `web/` with home, privacy, terms and delete-account; `firebase.json` names its own site `squadtally` in project `gemstack12`. Live at https://squadtally.web.app. Steps in `docs/WEBSITE.md`.
 - Release build: R8 + resource shrinking on. No Firebase/secrets plugins. No notification permission.
 
 ## Change log
@@ -56,7 +56,8 @@
 - 2026-12-25: Splash animation for Android 12+: four strokes, then the slash. No Gradle change. Test: `SplashThemeTest`.
 - 2026-12-26: Website redesigned, because the first version looked like the PDF scanner site (owner decision). New idea: a lime scoreboard, "Who still owes?", with eight players to tap as paid (sums in a small script in `web/index.html`), then the app screen in the middle and one match told in four steps. Same facts and pages; still not live.
 
-- 2026-12-30: Website deployed to Firebase site `squadtally`; `privacyPolicyUrl` changed in `gradle.properties`. Store screenshots redone in the global style (key words in a box, phone frame, light and dark on the first two): `scripts/build-store-assets.cjs`, `StoreScreenshotTest.kt`, zip refreshed. `AppFlowTest` now waits for "Backup saved": it failed when `PromoFramesTest` ran first. 95 unit tests pass, lint 0 errors, release bundle builds (unsigned).
+- 2026-12-30: Website deployed to Firebase site `squadtally`; `privacyPolicyUrl` changed in `gradle.properties`. Store screenshots redone from the app's own tally mark (each image is one stroke, a slash runs across four; the first screen is cut into light and dark by it). A first version copied another app's layout and was replaced (owner): `scripts/build-store-assets.cjs`, `StoreScreenshotTest.kt`, zip refreshed. `AppFlowTest` now waits for "Backup saved": it failed when `PromoFramesTest` ran first. 95 unit tests pass, lint 0 errors, release bundle builds (unsigned).
+- 2026-12-30: Lower part of the home page redone as a scorebook and put live, because its section layout was close to the owner's other sites. One match in five strokes, with a tally and fund total that change on scroll (`web/index.html`), then ruled lines for features, privacy and questions. Left out on purpose, although the shared landing page checklist names them: the screenshot gallery, the 1-2-3 steps and the comparison table (owner approved). Eight old pictures removed from `web/img`, five `slip-*.webp` added.
 
 ## Pending / open decisions
 - Website is live since 2026-12-30 (owner's go-ahead): https://squadtally.web.app, and the app's privacy link points to it. Its Play buttons lead nowhere until the listing is live; then set `publicAppUrl`. The old Google Sites privacy page can be removed by the owner.

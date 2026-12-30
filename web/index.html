@@ -12,12 +12,12 @@
 <meta property="og:url" content="https://squadtally.web.app/">
 <meta name="theme-color" content="#D5F58A">
 <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v=2">
 </head>
 <body>
 <header class="top"><div class="wrap">
 <a class="brand" href="/"><img src="/img/icon.svg" alt="" width="38" height="38">SquadTally</a>
-<nav aria-label="Sections"><a href="/#features">One match</a><a href="/#inside">Screens</a><a href="/#how">How it works</a><a href="/#privacy">Privacy</a><a href="/#faq">Questions</a></nav>
+<nav aria-label="Sections"><a href="#match">The match</a><a href="#rest">Also in the book</a><a href="#privacy">Privacy</a><a href="#faq">Questions</a></nav>
 <a class="btn" href="https://play.google.com/store/apps/details?id=com.sainnovation.squadtally">Get the app</a>
 </div></header>
 <main>
@@ -28,61 +28,46 @@
 <div class="men"><button class="man" data-a="28" aria-pressed="false"><b>$28</b><span>Sam<small>van, balls, late</small></span></button><button class="man" data-a="23" aria-pressed="false"><b>$23</b><span>Alex<small>van, balls</small></span></button><button class="man" data-a="23" aria-pressed="false"><b>$23</b><span>Jordan<small>van, balls</small></span></button><button class="man" data-a="23" aria-pressed="false"><b>$23</b><span>Taylor<small>van, balls</small></span></button><button class="man" data-a="8" aria-pressed="false"><b>$8</b><span>Casey<small>balls</small></span></button><button class="man" disabled aria-pressed="true" style="cursor:default"><span>Drew<small>paid</small></span></button><button class="man" disabled aria-pressed="true" style="cursor:default"><span>Jamie<small>paid</small></span></button><button class="man" disabled aria-pressed="true" style="cursor:default"><span>Riley<small>paid</small></span></button></div>
 </div></div>
 
-<section class="real"><div class="wrap">
-<h2>The first screen says it all</h2>
-<div class="notes l"><div><h3>What the team has</h3><p>The fund is worked out from every entry. Nobody has to count it again.</p></div><div><h3>What the money is for</h3><p>Each name shows the reason: transport, balls, a late fine.</p></div></div>
-<img src="/img/team.webp" alt="SquadTally team screen: $100 in the fund, $105 to collect, and five players who still owe" width="540" height="1080">
-<div class="notes"><div><h3>Who is paid up</h3><p>One block for each player. They fill as the money comes in.</p></div><div><h3>One tap to settle</h3><p>Mark paid clears the full amount. Tapped the wrong name? Undo it.</p></div></div>
+<section class="book" id="match"><div class="wrap">
+<h2>One match,<br>five strokes</h2>
+<div class="spread"><aside class="tab"><div id="mark"><svg viewBox="22 28 64 50" class="tally" aria-hidden="true"><path class="s on" d="M36 36V72"/><path class="s" d="M48 36V72"/><path class="s" d="M60 36V72"/><path class="s" d="M72 36V72"/><path class="cut" d="M28 67L80 41"/><path class="s x" d="M28 67L80 41"/></svg></div><div class="sum"><span>In the fund</span><b id="bf">$200</b></div><div class="sum"><span>To collect</span><b id="bd">$0</b></div></aside>
+<ol class="days"><li data-f="200" data-d="0"><div class="say"><span class="day">Match day</span><h3>You win at Valley United.</h3><p>Finish the match with the score and who played. The fund has $200 in it and nobody owes anything.</p><p class="bal">Fund $200, to collect $0</p></div><img src="/img/slip-won.webp" alt="Match page: We won, 168/5 to 142/8" width="780" loading="lazy"></li><li data-f="100" data-d="100"><div class="say"><span class="day">The way home</span><h3>The van was $60. The balls were $40.</h3><p>You paid from the fund. Four players shared the van and five shared the balls, so each is charged their part. No calculator.</p><p class="bal">Fund $100, to collect $100</p></div><img src="/img/slip-costs.webp" alt="Costs of the match: van $60 shared by 4, match balls $40 shared by 5" width="780" loading="lazy"></li><li data-f="100" data-d="105"><div class="say"><span class="day">Next morning</span><h3>Sam was late, so that is $5 more.</h3><p>Every name now shows an amount and the reason for it. This is the list you used to keep in your head.</p><p class="bal">Fund $100, to collect $105</p></div><img src="/img/slip-owing.webp" alt="Still to pay: Sam $28, Alex, Jordan and Taylor $23 each, Casey $8" width="780" loading="lazy"></li><li data-f="100" data-d="105"><div class="say"><span class="day">Two days later</span><h3>Sam forgot. The message is already written.</h3><p>What is owed, what for and where to pay, in English or Roman Urdu. It opens in your own messaging app, and nothing goes out until you press send.</p><p class="bal">Fund $100, to collect $105</p></div><img src="/img/slip-message.webp" alt="Reminder to Sam with each charge and the total of $28" width="780" loading="lazy"></li><li data-f="128" data-d="77"><div class="say"><span class="day">That evening</span><h3>Sam pays. One tap.</h3><p>Mark paid clears all $28, the fund goes up and another block fills. Tapped the wrong name? Undo it.</p><p class="bal">Fund $128, to collect $77</p></div><img src="/img/slip-paid.webp" alt="Team screen after the payment: $128 in the fund, $77 to collect, 4 of 8 players paid up" width="780" loading="lazy"></li></ol></div>
 </div></section>
 
-<section id="features" class="match"><div class="wrap"><h2>One match, start to finish</h2>
-<div class="entry"><div class="when">You pay</div><div><h3>Split the ground fee in seconds</h3><p>Type the amount, choose what it was for and who shares it: everyone, or the players who came. If a player paid the shop, the app shows what the team owes them.</p></div><div class="crop"><img src="/img/split.webp" alt="Cost form: $120 for the ground, shared by everyone" width="540" height="1080" loading="lazy"></div></div>
-<div class="entry"><div class="when">You play</div><div><h3>The score and the cost, together</h3><p>Finish the match with the result, who played, the match fee and the ground fee. Fines go to one player.</p></div><div class="crop"><img src="/img/match.webp" alt="Match page with the result, the money to collect and the costs" width="540" height="1080" loading="lazy"></div></div>
-<div class="entry"><div class="when">You ask</div><div><h3>The awkward message, already written</h3><p>A reminder lists each charge and where to pay, in English or Roman Urdu. It opens in your own messaging app. Nothing goes out until you press send.</p></div><div class="crop"><img src="/img/remind.webp" alt="Reminder for one player with each charge listed and where to pay" width="540" height="1080" loading="lazy"></div></div>
-<div class="entry"><div class="when">You share</div><div><h3>One picture for the whole team</h3><p>Show who owes what, or the totals only if you would rather not name anyone.</p></div><div class="crop mid"><img src="/img/share.webp" alt="Picture for the team with what each player owes" width="540" height="1080" loading="lazy"></div></div>
+<section class="ledger" id="rest"><div class="wrap"><h2>Also in the book</h2>
+<div class="line"><h3>One picture for the group</h3><p>Send the team a list of who owes what, or the totals only.</p></div>
+<div class="line"><h3>Part payments</h3><p>Enter what you received. The rest stays open under that name.</p></div>
+<div class="line"><h3>A player paid the shop</h3><p>Their own share comes off first. The app shows what the team owes them.</p></div>
+<div class="line"><h3>Monthly dues</h3><p>Set the amount once. On the 1st the app asks, and charges everyone once you say yes.</p></div>
+<div class="line"><h3>Where it all went</h3><p>Money in, money out, and how much was ground, transport or balls.</p></div>
+<div class="line"><h3>Balls, pads and stock</h3><p>What the team owns and what is running low.</p></div>
+<div class="line"><h3>Several teams</h3><p>Each has its own players, records and currency.</p></div>
+<div class="line"><h3>A new phone</h3><p>Back up everything to one file, then restore it there.</p></div>
 </div></section>
 
-<section id="inside"><div class="wrap"><h2>Inside the app</h2>
-<ol class="sheet"><li><img src="/img/team.webp" alt="Team screen" width="540" height="1080" loading="lazy"><p><b>Team</b>The fund, the amount to collect and who owes it.</p></li><li><img src="/img/player.webp" alt="Player screen" width="540" height="1080" loading="lazy"><p><b>Player</b>Every charge and payment under one name.</p></li><li><img src="/img/match.webp" alt="Match screen" width="540" height="1080" loading="lazy"><p><b>Match</b>Result, players and costs.</p></li><li><img src="/img/totals.webp" alt="History screen" width="540" height="1080" loading="lazy"><p><b>History</b>Money in, money out, and what it was spent on.</p></li><li><img src="/img/backup.webp" alt="Settings screen" width="540" height="1080" loading="lazy"><p><b>Settings</b>Dues, seasons, kit and backup. Light or dark.</p></li></ol>
+<section class="ledger cover" id="privacy"><div class="wrap"><h2>Whose book is it? Yours.</h2>
+<p class="lead">The app has no internet permission, so it cannot send your records to us or to anyone else. There is no account and no server.</p>
+<div class="line"><h3>What leaves the phone</h3><p>Only the messages, pictures, reports and backup files you send or save. A backup file has no password, so keep it private. Android’s own backup may keep a copy if you have it turned on.</p></div>
+<div class="line"><h3>Check it yourself</h3><p>On Google Play open the app’s page, tap “About this app”, then “App permissions”. Internet access is not in the list.</p></div>
+<div class="line"><h3>The full text</h3><p><a href="/privacy">Privacy policy</a></p></div>
 </div></section>
 
-<section id="how" class="how"><div class="wrap"><h2>Set up before the toss</h2>
-<ol><li><span class="big" aria-hidden="true">1</span><h3>Add your players</h3><p>Names are enough. You can add phone numbers later.</p></li><li><span class="big" aria-hidden="true">2</span><h3>Enter what you spent</h3><p>Pick who shares it. Each player is charged their part.</p></li><li><span class="big" aria-hidden="true">3</span><h3>Mark who pays</h3><p>The full amount in one tap, or a part. The rest stays open.</p></li></ol>
+<section class="ledger" id="faq"><div class="wrap"><h2>Asked at the nets</h2>
+<div class="line"><h3>Does SquadTally move money?</h3><p>No. It is a record book. Players pay you the way they do now, in cash or by transfer, and you mark it paid.</p></div>
+<div class="line"><h3>Do my players need the app?</h3><p>No. Only the person who keeps the money needs it. Players get a message or a picture from you.</p></div>
+<div class="line"><h3>Is it only for cricket?</h3><p>No. Match scores and player stats are made for cricket. The fund, costs, charges, reminders and history work for any team.</p></div>
+<div class="line"><h3>Does it send reminders by itself?</h3><p>No. It writes the message and opens your messaging app. You read it and press send.</p></div>
+<div class="line"><h3>Which languages are the messages in?</h3><p>English and Roman Urdu. The app itself is in English.</p></div>
+<div class="line"><h3>Can a player pay only a part?</h3><p>Yes. Enter the amount you received. The rest stays open under their name.</p></div>
+<div class="line"><h3>What if a player paid the shop?</h3><p>Choose that player when you enter the cost. What they paid covers their own share first, and the app shows what the team owes them.</p></div>
+<div class="line"><h3>Can I run more than one team?</h3><p>Yes. Each team has its own players, records and currency.</p></div>
+<div class="line"><h3>How do I move to a new phone?</h3><p>Choose Back up in Settings and save the file somewhere safe. On the new phone, choose Restore a backup on the first screen.</p></div>
+<div class="line"><h3>Can two people use the same team?</h3><p>Not at the same time. Each phone keeps its own records and they are not shared live.</p></div>
+<div class="line"><h3>Does it work offline?</h3><p>Yes. The app has no internet permission at all.</p></div>
+<div class="line"><h3>Which phones does it run on?</h3><p>Android 7 and newer.</p></div>
 </div></section>
 
-<section class="card"><div class="wrap"><h2>SquadTally v the group chat</h2>
-<div class="table" tabindex="0" role="region" aria-label="Comparison"><table>
-<thead><tr><th scope="col">When you need to know</th><th scope="col">SquadTally</th><th scope="col">A chat or a notebook</th></tr></thead>
-<tbody>
-<tr><th scope="row">Who still owes</th><td>First screen, with amounts</td><td>Scroll back and add it up</td></tr>
-<tr><th scope="row">What a charge was for</th><td>Listed under the player</td><td>Whatever someone remembers</td></tr>
-<tr><th scope="row">Part payments</th><td>The rest stays open</td><td>Easy to lose</td></tr>
-<tr><th scope="row">What is left in the fund</th><td>Worked out from every entry</td><td>Count it again</td></tr>
-<tr><th scope="row">Live sharing between phones</th><td>No, one phone keeps the book</td><td>Yes, in a chat</td></tr>
-</tbody></table></div></div></section>
-
-<section id="privacy" class="safe"><div class="wrap"><h2>Can anyone else see your records?</h2>
-<p class="lead">Not through the app. It has no internet permission, so it cannot send your records to us or to anyone else.</p>
-<div class="three"><div><h3>They stay on your phone</h3><p>There is no account and no server. Android’s own backup may keep a copy if you have it turned on.</p></div><div><h3>You choose what to share</h3><p>Messages, pictures, reports and backup files leave the app only when you send or save them. A backup file has no password, so keep it private.</p></div><div><h3>Check it yourself</h3><ol><li>Open the app’s page on Google Play.</li><li>Tap “About this app”, then “App permissions”.</li><li>Look for internet or network access. It is not in the list.</li></ol></div></div>
-<p style="margin-top:40px"><a href="/privacy">Read the full privacy policy</a></p>
-</div></section>
-
-<section id="faq" class="faq"><div class="wrap"><h2>Questions</h2><div class="qa">
-<div><h3>Does SquadTally move money?</h3><p>No. It is a record book. Players pay you the way they do now, in cash or by transfer, and you mark it paid.</p></div>
-<div><h3>Do my players need the app?</h3><p>No. Only the person who keeps the money needs it. Players get a message or a picture from you.</p></div>
-<div><h3>Is it only for cricket?</h3><p>No. Match scores and player stats are made for cricket. The fund, costs, charges, reminders and history work for any team.</p></div>
-<div><h3>Does it send reminders by itself?</h3><p>No. It writes the message and opens your messaging app. You read it and press send.</p></div>
-<div><h3>Which languages are the messages in?</h3><p>English and Roman Urdu. The app itself is in English.</p></div>
-<div><h3>Can a player pay only a part?</h3><p>Yes. Enter the amount you received. The rest stays open under their name.</p></div>
-<div><h3>What if a player paid the shop?</h3><p>Choose that player when you enter the cost. What they paid covers their own share first, and the app shows what the team owes them.</p></div>
-<div><h3>Can I run more than one team?</h3><p>Yes. Each team has its own players, records and currency.</p></div>
-<div><h3>How do I move to a new phone?</h3><p>Choose Back up in Settings and save the file somewhere safe. On the new phone, choose Restore a backup on the first screen.</p></div>
-<div><h3>Can two people use the same team?</h3><p>Not at the same time. Each phone keeps its own records and they are not shared live.</p></div>
-<div><h3>Does it work offline?</h3><p>Yes. The app has no internet permission at all.</p></div>
-<div><h3>Which phones does it run on?</h3><p>Android 7 and newer.</p></div>
-</div></div></section>
-
-<div class="end"><div class="wrap"><h2>Settle up.</h2><a class="badge" href="https://play.google.com/store/apps/details?id=com.sainnovation.squadtally"><img src="/img/google-play-badge.png" alt="Get it on Google Play" width="646" height="250"></a></div></div>
+<div class="end close"><div class="wrap"><div><h2>Settle up.</h2><p>Everyone has paid: $205 in the fund, $0 to collect.</p><a class="badge" href="https://play.google.com/store/apps/details?id=com.sainnovation.squadtally"><img src="/img/google-play-badge.png" alt="Get it on Google Play" width="646" height="250"></a></div><svg viewBox="22 28 64 50" class="tally" aria-hidden="true"><path class="s on" d="M36 36V72"/><path class="s on" d="M48 36V72"/><path class="s on" d="M60 36V72"/><path class="s on" d="M72 36V72"/><path class="cut" d="M28 67L80 41"/><path class="s x on" d="M28 67L80 41"/></svg></div></div>
 </main>
 <footer><div class="wrap"><a class="brand" href="/"><img src="/img/icon.svg" alt="" width="38" height="38">SquadTally</a><a href="mailto:sainnovation14@gmail.com">Email support</a><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a><a href="/delete-account">Delete your data</a>
 <small>© 2026 S&amp;Ainnovation. Google Play and the Google Play logo are trademarks of Google LLC.</small></div></footer>
@@ -94,6 +79,12 @@ const paid=m.getAttribute('aria-pressed')!=='true';m.setAttribute('aria-pressed'
 const left=men.filter(x=>x.getAttribute('aria-pressed')!=='true'),due=left.reduce((t,x)=>t+ +x.dataset.a,0);
 $('due').textContent='$'+due;$('fund').textContent='$'+(205-due);
 $('say').textContent=left.length?left.length+(left.length>1?' players still owe.':' player still owes.')+' Tap again to undo.':'Everyone has paid.'}});
+</script>
+<script>
+const days=[...document.querySelectorAll('.days li')],marks=[...document.querySelectorAll('#mark .s')];let now=-1;
+const turn=()=>{const y=innerHeight*.4;let n=0;days.forEach((d,i)=>{if(d.getBoundingClientRect().top<y)n=i});if(n===now)return;now=n;
+marks.forEach((m,i)=>m.classList.toggle('on',i<=n));$('bf').textContent='$'+days[n].dataset.f;$('bd').textContent='$'+days[n].dataset.d};
+addEventListener('scroll',turn,{passive:true});addEventListener('resize',turn);turn();
 </script>
 </body>
 </html>

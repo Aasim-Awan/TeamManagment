@@ -8,13 +8,13 @@
       "file": "screenshots/01-team.png",
       "width": 1080,
       "height": 1920,
-      "alt": "Light and dark theme: team screen with $100 in the fund, $105 to collect, and five players who still owe, each with a Mark paid button."
+      "alt": "Team screen, half in the light and half in the dark theme, with $100 in the fund, $105 to collect, and five players who still owe, each with a Mark paid button."
     },
     {
       "file": "screenshots/02-remind.png",
       "width": 1080,
       "height": 1920,
-      "alt": "Light and dark theme: reminder for one player listing each charge, the total and where to pay, with a button to open the chat."
+      "alt": "Reminder for one player listing each charge, the total and where to pay, with a button to open the chat."
     },
     {
       "file": "screenshots/03-split.png",
