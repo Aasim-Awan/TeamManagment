@@ -12,7 +12,7 @@
 - Routes are in `core/navigation/Screen.kt` (`Routes`). Shared parts: `core/designsystem/Parts.kt`, `FormComponents.kt`, `Theme.kt` (Barlow fonts, licence in `assets/licenses`).
 - Monthly dues start from the 1st of the current month, so the Team tab asks at once and then every 1st.
 - CSV: every export starts with a UTF-8 BOM. Full report = one table, fixed columns `Section,Date,Description,Player,Category,Amount,Currency,Notes` (`CsvExporter.FULL_REPORT_HEADER`); files named `<team>-<kind>-<yyyy-mm-dd>.csv`.
-- Tests: `AppFlowTest` walks the whole app through real screens (pictures go to `app/build/ui-check` with the record flag); `StoreScreenshotTest` makes the 8 raw store images.
+- Tests: `AppFlowTest` walks the whole app through real screens (pictures go to `app/build/ui-check` with the record flag); `StoreScreenshotTest` makes the raw store images (8, plus dark ones of the first two).
 - Splash: Android 12+ plays `drawable-v31/splash_tally.xml` once (700 ms), set in `values-v31` and `values-night-v31` themes (both are needed, because night wins over version). `MainActivity.finishSplashAnimation` lets it end. Older versions show the still logo.
 - Update prompt: `update/AppUpdateController.kt` (Play In-App Updates, flexible only, no forced update) and `UpdateSheet.kt`, shown only on the three main tabs. "Later" hides it until the app is opened again.
 - App-flow log: one tag, `SquadTally`, through `core/util/AppLog.kt`, also in release builds. Read with `adb logcat -s SquadTally`. Never log names, numbers, accounts or amounts.
@@ -56,14 +56,15 @@
 - 2026-12-25: Splash animation for Android 12+: four strokes, then the slash. No Gradle change. Test: `SplashThemeTest`.
 - 2026-12-26: Website redesigned, because the first version looked like the PDF scanner site (owner decision). New idea: a lime scoreboard, "Who still owes?", with eight players to tap as paid (sums in a small script in `web/index.html`), then the app screen in the middle and one match told in four steps. Same facts and pages; still not live.
 
+- 2026-12-30: Website deployed to Firebase site `squadtally`; `privacyPolicyUrl` changed in `gradle.properties`. Store screenshots redone in the global style (key words in a box, phone frame, light and dark on the first two): `scripts/build-store-assets.cjs`, `StoreScreenshotTest.kt`, zip refreshed. `AppFlowTest` now waits for "Backup saved": it failed when `PromoFramesTest` ran first. 95 unit tests pass, lint 0 errors, release bundle builds (unsigned).
+
 ## Pending / open decisions
-- Website go-live waits for the owner's yes: create site `squadtally`, deploy, then set `privacyPolicyUrl` in `gradle.properties` to `https://squadtally.web.app/privacy` before the release build. Until then the app opens the old Google Sites page, which has older text and the old name.
+- Website is live since 2026-12-30 (owner's go-ahead): https://squadtally.web.app, and the app's privacy link points to it. Its Play buttons lead nowhere until the listing is live; then set `publicAppUrl`. The old Google Sites privacy page can be removed by the owner.
 - Moving the owner's records: last "Back up" in the old TeamFund app, "Restore a backup" in SquadTally, compare, only then remove the old app.
 - SquadTally (debug) is on the owner's phone since 2026-12-26, empty, beside the old TeamFund app. Splash animation and app log checked there in light theme, no crash. The phone (MIUI) draws the splash background as a square, not a circle. Opening takes about 2.3 s in debug; measure again in the signed build. Dark splash not checked.
 - The update prompt can only be tested with a Play-installed older version (internal testing).
 - Tool versions move to the shared standard after the first release.
 - Marketing (owner request 2026-12-25): 3 vertical videos, each in Urdu and English, and one landscape video for the Play listing (asked for 2026-12-30). All seven are in `promo/`, screens from `PromoFramesTest`, scripts and upload steps in `docs/PROMO_VIDEOS.md`. No music. Owner still has to watch them and upload the Play one to YouTube.
-- Store screenshots: redo later in the style of the global "Store screenshots" rule (owner, 2026-12-30: not now). Touches `scripts/build-store-assets.cjs`, `StoreScreenshotTest.kt` and `store-assets/`.
 - Team online (owner request 2026-12-30): plan only, for version 1.1. The detailed plan and all its work go on the branch `team-online` (owner, 2026-12-30), not on `new-ui`; `docs/ONLINE_PLAN.md` here is the first short version. Owner's decisions: a player sees only their own amounts plus team expenses; payment account stays off the server; part of Pro (paid); Firebase project under the official Google account. Open: whether players get "I have paid", and the price. Do not start before the first offline release is live and the owner says so.
 - Monetisation (advice 2026-12-25, not decided): first release free, no ads; a paid Pro version later.
 - Not built, for later: automatic reminders, a "Reminded" mark, automatic cloud backup, Urdu for the whole app.
@@ -72,7 +73,7 @@
 - Repository and DAO methods used only by the old screens (share payments by id, per-player flows) are still there, unused.
 - Extra-to-fund reaches the fund balance only when players pay their shares; until then it is in "To collect from players".
 - R8 release build not yet run on a device (needs the signed build).
-- New UI (2026-12-25) is committed on `new-ui`, not merged to `main`; the bug fixes are in commit dee37ec.
+- `new-ui` was merged into `main` on 2026-12-30; the bug fixes are in commit dee37ec.
 - `unslop` writing plugin not installed: adding its marketplace (`jlwin/unslop_ai`, unreviewed) was blocked by the permission classifier; owner can install via `/plugin`.
 - Smaller: hardcoded strings (no `strings.xml`), currency change relabels amounts, Room schema `3.json` has the same hash as `4.json`.
 

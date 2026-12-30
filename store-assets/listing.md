@@ -60,6 +60,6 @@ The first release of SquadTally.
 - Suggested category: Sports (confirm in Play Console)
 - Publisher: S&Ainnovation
 - Support email: sainnovation14@gmail.com
-- Privacy URL: https://squadtally.web.app/privacy (after the website is live, see `docs/WEBSITE.md`)
+- Privacy URL: https://squadtally.web.app/privacy
 - Never name or show the logo of another messaging or payment company in the listing or images.
 - Screenshots use the fictional team Northside Cricket. The phone numbers are from the range Ofcom keeps for fiction.

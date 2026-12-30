@@ -299,6 +299,8 @@ class AppFlowTest {
         val backup = java.io.File(compose.activity.filesDir, "flow-backup.zip")
         tap("Back up")
         pickFile(backup)
+        // An earlier test in this process may have left a date, so "Last backup" alone proves nothing.
+        await("Backup saved")
         await("Last backup", substring = true)
         assertTrue(backup.length() > 0)
         val owedAtBackup = owed()

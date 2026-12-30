@@ -6,8 +6,8 @@ Build and test here first. Then follow `store-assets/UPLOAD_CHECKLIST.md` in Pla
 
 - [ ] `versionCode` in `app/build.gradle.kts` is higher than every uploaded one. The first release is 1.
 - [ ] Every database change has a migration and a test. Migrations run from version 3 to 10. Versions 1 and 2 are not supported; opening one fails without erasing it.
-- [ ] The website is live and `privacyPolicyUrl` points to it. See `docs/WEBSITE.md`.
-- [ ] Store images show the current app.
+- [x] The website is live and `privacyPolicyUrl` points to it. See `docs/WEBSITE.md`.
+- [x] Store images show the current app (2026-12-30).
 
 ## 2. Test
 

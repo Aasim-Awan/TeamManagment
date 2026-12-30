@@ -75,14 +75,14 @@ class StoreScreenshotTest {
             repository.addFine(Fine(teamId = teamId, playerId = players[1], amountMinorUnits = 500, reason = FineReason.LATE, date = date))
         }
         awaitText("Still to pay")
-        capture("01-team")
+        captureBothThemes("01-team")
 
         compose.onAllNodesWithText("Sam Patel").onFirst().performClick()
         awaitText("What for")
         capture("05-player")
         clickText("Remind")
         awaitText("Open the chat")
-        capture("02-remind")
+        captureBothThemes("02-remind")
         back()
         awaitText("What for")
         back()
@@ -136,6 +136,16 @@ class StoreScreenshotTest {
         compose.waitUntil(20000) {
             compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
         }
+        compose.waitForIdle()
+    }
+
+    /** The first two store images show the app in both themes. */
+    private fun captureBothThemes(name: String) {
+        val preferences = (compose.activity.application as TeamFundApplication).appContainer.userPreferencesRepository
+        capture(name)
+        runBlocking { preferences.setThemeMode("DARK") }
+        capture("$name-dark")
+        runBlocking { preferences.setThemeMode("LIGHT") }
         compose.waitForIdle()
     }
 
