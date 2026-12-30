@@ -1,75 +1,135 @@
-# Plan: team online (version 1.1)
+# Plan: team online, SquadTally Pro (version 1.1)
 
-**Plan only, written 2026-12-30. Nothing is built.** Start after the first (offline) release is live. Read it again then: prices, Play rules and library versions may have changed.
+**Plan only, written 2026-12-30. Nothing is built.** Start after the first (offline) release is live and the owner says so. Check prices, Play rules and library versions again then.
 
-## What it does
+## Owner's decisions (2026-12-30)
 
-The captain keeps the book as today. If they want, they put a team online, and players see it on their own phones.
+1. A player sees **only their own amounts, plus the team's expenses**. Not what others owe.
+2. The **payment account does not go online**. Players pay outside the app, as today, and the payment is then updated in the app.
+3. Team online is part of **Pro** (paid).
+4. The Firebase project is made with the owner's **official Google account**.
 
-- **Off by default.** Without it the app works as it does now: no account, everything on the phone.
-- **The captain** signs in with Google, turns on "Team online" and sends the team a code.
-- **Players** type the code. No sign-in. They can look, not change: the fund, what is left to collect, and who owes what and why.
-- **No signal:** the captain keeps working and the changes go up later. Players see the last version they loaded, with its time.
+## In short
 
-Not in this version: players entering payments, two people editing one team, chat, notifications, paying through the app, an iPhone app or a web view.
+The captain keeps the book as today. With Pro they can put a team online and send each player a personal code. The player types it once and sees their own account on their own phone.
+
+- **Off by default.** Without it nothing changes: no account, everything on the phone.
+- **Captain:** Google sign-in and Pro.
+- **Player:** free, no sign-in, only the code.
+- **No signal:** the captain keeps working and the changes go up later. A player sees the last version they loaded, with its time.
+
+Not in this version: a second person who edits, chat, notifications, paying through the app, an iPhone app or a web view.
+
+## Who sees what
+
+| | Captain | Player |
+|---|---|---|
+| Fund and total to collect | Yes | Yes |
+| Team expenses: title, date, amount | Yes | Yes |
+| Own amount, what it is for, own payments | Yes | Yes |
+| What another player owes or paid | Yes | **No** |
+| Phone numbers, notes, payment account | On the captain's phone only | **No, never sent** |
+| Add, change or delete a record | Yes | No, only "I have paid" |
+
+An expense shows no names, so a player cannot work out who paid for it or who shares it.
+
+## The steps people take
+
+**Captain, first time**
+
+1. Settings, "Team online". The screen says what players will see, and the price.
+2. Buy Pro, then sign in with Google.
+3. Turn it on for this team. The first copy goes up.
+4. Player screen, "Send code": the chat opens with a ready message in English or Roman Urdu, as for a reminder. The captain presses send.
+
+**Player**
+
+1. Install the app. On Welcome tap "I have a code", or later in the team list.
+2. Type the code. The team opens as a read-only screen: "You owe $28", what it is for, own payments, then the team's fund and expenses.
+3. After paying outside the app, tap **"I have paid"** and enter the amount.
+
+**Captain, after that**
+
+1. The Team screen shows "Sam says they paid $28", with "Confirm" and "Not received".
+2. Confirm saves an ordinary payment, the same as "Mark paid", with Undo. **The fund never changes before the captain confirms.**
+
+"I have paid" is how decision 2 is understood here. If the owner meant that only the captain updates payments, leave it out: the rest of the plan stays the same and is smaller.
 
 ## How it works
 
-Only the captain writes, so nothing has to be merged. The captain's phone stays the original, and the app puts a **read-only copy** of the team online after each change.
+The captain's phone stays the original. The app sends a **copy** after each change, so there is nothing to merge.
 
-| Part | Choice | Why |
-|---|---|---|
-| Server | Firebase: Google sign-in and Firestore | No server of our own to run |
-| Copy | One document per team: totals, players with what they owe and why, latest entries, time of the last change | One read each time a player opens it |
-| Code | Long and random, and also the document's name | Cannot be guessed; the rules forbid listing teams |
-| Database on the phone | **No change, no migration** | The records already on phones are not touched |
-| Link between a team and its code | A setting in `UserPreferencesRepository` | Also added to `replace`, so backups carry it |
+| Online document | Holds | Who can read | Who can write |
+|---|---|---|---|
+| `teams/{random id}` | Team name, currency, fund, to collect, latest 100 expenses, time of the last change | Anyone who has the id, which comes with a player's document | Its captain |
+| `players/{code}` | First name, amount owed and the reasons, latest 50 payments, id of the team | Anyone with that code | The team's captain |
+| `claims/{code}` | "I have paid": amount and time | The team's captain, and that code | That code can make one at a time; the captain removes it |
 
-A document can hold at most 1 MiB, so it has the latest 100 entries, not the full history.
-
-## What goes online
-
-| Online | Never online |
-|---|---|
-| Team name, currency, player names, amounts owed and reasons, fund totals, latest entries | Phone numbers, notes, pictures, backup files, other teams |
-
-The payment account is the owner's decision (see below). Anyone who has the code can see the team, so the screen must say that before the captain turns it on. "New code" stops the old one.
+- **Code:** 12 random letters and digits without look-alikes (no 0/O or 1/I), for example `K7QM-2XPD-9RWT`. It cannot be guessed and lists are refused.
+- **Lost or shared by mistake:** "New code" for that player stops the old one.
+- **Player leaves the team:** their document and code are deleted.
+- **Phone database:** no change and no migration. The team's id and the codes are settings in `UserPreferencesRepository`, also added to `replace`, so a backup carries them.
+- **Sums:** taken from `TeamState` (`finance`, `summary`, `owedLines`), so a player sees exactly the captain's figures.
+- **Fewer writes:** changes wait a few seconds and go together, and only documents that changed are sent.
 
 ## Security rules
 
-- Read: one document, by its full code. Listing is refused.
-- Create, change, delete: only the signed-in captain who owns it. The owner cannot be changed.
-- Size and field checks, so nobody can store other things there.
-- App Check, so other programs cannot use our quota.
-- The rules get their own tests: a stranger, a second captain, a wrong code, listing, an oversized document.
+- Lists are refused everywhere, except a captain's own claims.
+- Only the signed-in captain who made a document can change or delete it. Its owner cannot be changed.
+- A claim needs a code that exists, a positive amount and nothing else. One open claim for each player.
+- Every field has a type and a size limit.
+- App Check with Play Integrity: only the real app from Google Play gets in.
+- Tests for the rules: stranger, second captain, wrong code, old code, listing, oversized document, a claim that tries to change an amount owed, a second claim.
+
+## Pro
+
+| Free | Pro |
+|---|---|
+| Everything in version 1.0, for ever | Team online for all of the captain's teams |
+| Opening a team with a code | |
+
+Nothing that is free in 1.0 moves to Pro.
+
+- **Subscription**, monthly and yearly, because the online copy has a running cost. The owner sets the price in Play Console, by country.
+- **Library:** Play Billing 9.1.0 from the shared standard. A new purchase must be [acknowledged within three days](https://developer.android.com/google/play/billing/integrate), or Google refunds it.
+- **Checking the purchase:** Google recommends a server for this. Start with the check on the phone plus App Check, without a server. Limit: a determined person could still get round it. Add a Cloud Function when there are enough buyers for that to matter; it needs a paid Firebase plan with a card.
+- **When Pro ends:** no record is lost. The copy stops updating, players see how old it is, and the captain can still turn it off and delete it. With Pro again it continues.
+- **Also needed:** a payments profile in Play Console, "Restore purchase", a link to manage or cancel, and clear price text before buying.
 
 ## Cases that must be right
 
-1. **Two phones.** After a restore, the old and the new phone could both send. The copy remembers which phone sends; the other one asks before it takes over.
-2. **Restore of an old backup.** Ask before older records replace a newer online copy.
-3. **Delete everything** in Settings also removes the online copy, or says clearly that it could not (no signal).
-4. **Turning it off** deletes the online copy. Records on the phone stay.
-5. **Undo and quick changes** are sent together after a few seconds, not one by one.
-6. **Sign-in lost or cancelled:** the app keeps working offline and says that the online copy is old.
-7. **Two teams:** each has its own switch and code.
+1. **Two phones.** After a restore both could send. The copy remembers which phone sends; the other one asks before it takes over.
+2. **Old backup restored.** Ask before older records replace a newer copy.
+3. **Delete everything** also removes the online copy, or says clearly that it could not (no signal).
+4. **Turn off** deletes the team, all player documents and claims. Records on the phone stay.
+5. **Sign-in lost, or Pro not checked because there is no signal:** the book keeps working.
+6. **Claim confirmed twice** or on a bad connection: the payment is saved once.
+7. **Claim is more than owed:** the captain sees both amounts before confirming. The rest is "paid extra", as today.
+8. **Two players with the same name:** the code decides, not the name.
+9. **Pending payment for Pro:** no access until Google says it is paid.
+10. **Currency changed:** the copy is sent again in full.
 
 ## Work, in order
 
 | Step | What | Done when |
 |---|---|---|
-| 1. Design | Turn on, code, player's view, turn off. In the existing design artifact, light and dark | Owner approves |
-| 2. Firebase | Own project for SquadTally, so its quota and rules are apart from GemStack | Rules and their tests pass |
-| 3. Captain | Sign-in, the switch, sending the copy | A change on the phone shows online; aeroplane mode loses nothing |
-| 4. Player | "I have a team code" on Welcome and in the team list, then a read-only screen | A second phone shows the same sums as the captain's |
-| 5. Leaving | Turn off, new code, delete account | Nothing is left online |
-| 6. Texts | All places below | No page still promises what is no longer true |
-| 7. Release | Internal testing, then an update over 1.0 with real-looking records | Old records are the same before and after |
+| 1. Design | Online screen, Pro screen, send code, player's view, "I have paid", confirm, turn off. In the existing design artifact, light and dark | Owner approves |
+| 2. Firebase | New project under the official account, rules and their tests | All rule tests pass |
+| 3. Captain | Sign-in, switch, sending the copy, codes | A change shows online; aeroplane mode loses nothing |
+| 4. Player | Code entry and read-only screen | A second phone shows the same sums and no other player's data |
+| 5. Claims | "I have paid", confirm, not received | The fund changes only on confirm, and only once |
+| 6. Pro | Subscription, restore, end of Pro | Test purchases pass: buy, pending, cancel, end, buy again |
+| 7. Leaving | Turn off, new code, delete account | Nothing is left online |
+| 8. Texts | Everything below | No page promises what is no longer true |
+| 9. Release | Internal testing, then an update over 1.0 | Old records are the same before and after |
 
-Each step needs the owner's yes before code. Steps 2 and 3 change Gradle files.
+Each step needs the owner's yes before code.
 
-**Code that changes:** new `data/online/`, new screens in `feature/online/`, `AppContainer`, `UserPreferencesRepository`, Settings, Welcome and the team list. The copy is made from `TeamState`, so the sums are the ones the captain sees.
+**Code:** new `data/online/`, `feature/online/` and `data/pro/`; small changes in `AppContainer`, `UserPreferencesRepository`, Settings, Welcome, the team list, Team and Player screens. App log lines for sign-in, sending, claims and billing result codes, never names, codes or purchase tokens.
 
-**Gradle:** Google services plugin, Firebase BoM, Auth, Firestore, App Check and Google sign-in. Versions from `~/.claude/android-toolchain.md` (BoM 35.2.0 there; the project still lists 34.15.0, unused). The app gets the internet permission. Test the app size and the release build again.
+**Gradle (steps 2, 3 and 6, ask first):** Google services plugin, Firebase BoM, Auth, Firestore, App Check, Google sign-in, Play Billing. Versions from `~/.claude/android-toolchain.md` (BoM 35.2.0; the project still lists 34.15.0, unused). The app gets the internet permission. Check the app size and the release build again.
+
+**Tests:** what is in each document (no phone number, note, account or other player's name), code format, claim to payment, two phones, end of Pro, and the update from 1.0.
 
 ## Texts that stop being true
 
@@ -80,31 +140,38 @@ Each step needs the owner's yes before code. Steps 2 and 3 change Gradle files.
 - `store-assets/listing.md`, screenshot 8 ("No account"), `store-assets/UPLOAD_CHECKLIST.md`
 - `README.md` and the store video ("No account. Works offline.")
 
-New wording: works offline without an account; an account is needed only to put a team online. The new privacy policy must be live **before** the update.
+New wording: works offline without an account; an account is needed only to put a team online. The terms also need the subscription: price, renewal, cancelling. The new privacy policy must be live **before** the update.
 
 Play Console:
 
-- Data safety form: names, email or user ID and financial records are collected when "Team online" is on.
-- [Account deletion](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en): an app with accounts needs deletion inside the app and a working web page. `/delete-account` must then explain a real deletion, with an address to ask.
+- Data safety: names, email, user ID, purchase history and financial records, only when Team online is used.
+- [Account deletion](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en): possible inside the app and on a working web page. `/delete-account` must explain a real deletion, with an address to ask.
+- The listing must say that the app has in-app purchases and what is free.
 
 ## Cost
 
-Firestore's [free amount](https://firebase.google.com/pricing) is 50,000 reads, 20,000 writes and 20,000 deletes a day, and 1 GiB stored (looked up 2026-12-30).
+Firestore's [free amount](https://firebase.google.com/pricing): 50,000 reads, 20,000 writes and 20,000 deletes a day, and 1 GiB stored (looked up 2026-12-30).
 
-Rough estimate, not measured: 15 players who open the app 3 times a day make 45 reads, so about 1,000 active teams fit in a day. On the free plan the online part stops for the day at the limit; it does not send a bill. Paid use needs a card and a budget alert, set by the owner.
+Rough estimate, not measured:
 
-## Owner decides before step 1
+| | For each team, each day |
+|---|---|
+| Reads | 15 players × 3 opens × 2 documents = 90 |
+| Writes | About 40: two shared costs (16 documents each) and a few payments |
 
-1. Do players see everyone's amounts, or only the totals and their own? *Suggestion: everyone's, like the picture shared today.*
-2. Does the payment account go online? *Suggestion: only if the captain switches it on.*
-3. Free for all, or part of a later Pro version? *Suggestion: free at first, to see if it is used.*
-4. Who creates the Firebase project, and with which Google account?
+That is about **500 active teams** a day before the free amount ends. On the free plan the online part then stops until the next day; it does not send a bill. With paying teams the owner can move to the paid plan, with a budget alert.
+
+## Still to decide, before step 1
+
+1. Is "I have paid" right, or does only the captain update payments?
+2. Price, monthly and yearly, and whether there is a free trial. *Suggestion: a trial, so a captain can show it to the team first.*
+3. The exact address of the official Google account. Keep it out of this file: the repository is public today.
 
 ## Is it wanted?
 
-Before building, ask the first teams on 1.0: do players ask the captain what they owe, and is the shared picture not enough? If few say yes, automatic backup may help more than this.
+Before building, ask the first teams on 1.0: do players ask the captain what they owe, is the shared picture not enough, and would the captain pay for this? If few say yes, automatic backup may be the better Pro feature.
 
 ## Later, only if needed
 
-- A player taps "I have paid" and the captain confirms.
-- A second person who can edit. This is a different and larger job: every record needs an ID that is unique across phones, deleted records must be tracked, and the database needs a migration.
+- Notifications: "a new cost was added", "your payment was confirmed".
+- A second person who can edit. A much larger job: every record needs an ID that is unique across phones, deleted records must be tracked, and the database needs a migration.
