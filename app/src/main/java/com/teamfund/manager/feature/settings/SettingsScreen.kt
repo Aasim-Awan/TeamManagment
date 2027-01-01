@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -203,11 +204,16 @@ fun DuesScreen(viewModel: TeamViewModel, onBack: () -> Unit) {
     ) {
         if (schedules.isNotEmpty()) {
             Column {
-                schedules.forEach { RuledRow(it.name, nextDue(it).replaceFirstChar(Char::uppercase), minHeight = 72.dp) { Amount(state.money(it.amountMinorUnits)) } }
+                schedules.forEach {
+                    RuledRow(it.name, nextDue(it).replaceFirstChar(Char::uppercase), minHeight = 72.dp) {
+                        Amount(state.money(it.amountMinorUnits))
+                        LinkButton("Stop", { viewModel.stopDues(it) }, Modifier.padding(start = 16.dp).testTag("stop_dues"))
+                    }
+                }
             }
         }
         Text(
-            "On the 1st, the Team tab asks if you want to charge ${count(state.activePlayers.size, "player")}. Nothing is charged until you say yes.",
+            "From the 1st of next month, the Team tab asks each month if you want to charge ${count(state.activePlayers.size, "player")}. Nothing is charged until you say yes.",
             style = MaterialTheme.typography.bodyLarge
         )
         if (schedules.isNotEmpty()) Text("Another regular charge", style = MaterialTheme.typography.titleSmall)

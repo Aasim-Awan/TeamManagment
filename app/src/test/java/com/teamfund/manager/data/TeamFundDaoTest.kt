@@ -15,6 +15,7 @@ import com.teamfund.manager.data.local.entity.TeamEntity
 import com.teamfund.manager.data.repository.TeamFundRepositoryImpl
 import com.teamfund.manager.domain.model.ContributionPurpose
 import com.teamfund.manager.domain.model.CricketRole
+import com.teamfund.manager.domain.model.DueSchedule
 import com.teamfund.manager.domain.model.ExpenseCategory
 import com.teamfund.manager.domain.model.Fine
 import com.teamfund.manager.domain.model.Expense
@@ -609,5 +610,22 @@ class TeamFundDaoTest {
         repository.deleteSettlement(settlementId)
 
         assertEquals(1000L, repository.getAllExpenseSharesFlow(teamId).first().single().remainingAmountMinorUnits)
+    }
+
+    @Test
+    fun undoDuesChargeRemovesChargesAndRestoresDate() = runBlocking {
+        val teamId = seedTeam()
+        seedPlayer(teamId, "A")
+        seedPlayer(teamId, "B")
+        val id = repository.saveDueSchedule(DueSchedule(teamId = teamId, name = "Dues", amountMinorUnits = 500, nextDueDate = 0L))
+        val before = repository.getDueSchedulesFlow(teamId).first().single()
+
+        val fineIds = repository.generateDueContributions(teamId, id)
+        assertEquals(2, fineIds.size)
+        assertEquals(2, repository.getFinesForTeamFlow(teamId).first().size)
+
+        repository.undoDueContributions(before, fineIds)
+        assertEquals(0, repository.getFinesForTeamFlow(teamId).first().size)
+        assertEquals(before, repository.getDueSchedulesFlow(teamId).first().single())
     }
 }

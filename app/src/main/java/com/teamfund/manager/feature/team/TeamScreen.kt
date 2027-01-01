@@ -94,7 +94,8 @@ fun TeamScreen(
     ) {
         state.dueSchedules.filter { it.isActive && it.nextDueDate <= System.currentTimeMillis() && active.isNotEmpty() }.forEach { due ->
             Prompt(
-                title = "${due.name} are due".takeIf { due.name.endsWith("s") } ?: "${due.name} is due",
+                // The month tells a catch-up charge apart from a second charge of the same month.
+                title = "${due.name} for ${DateTimeUtils.formatMonth(DateTimeUtils.toYearMonth(due.nextDueDate))}",
                 line = "${state.money(due.amountMinorUnits)} from each of ${count(active.size, "player")}",
                 action = "Charge",
                 onAction = { viewModel.chargeDues(due) }
@@ -168,7 +169,8 @@ fun TeamScreen(
 private fun OwingRow(state: TeamState, summary: PlayerFinancialSummary, viewModel: TeamViewModel, onPlayer: (Long) -> Unit) {
     val player = summary.player
     val owed = summary.amountTeamShouldCollectMinorUnits
-    val subtitle = state.openSummary(player.id) + if (player.isActive) "" else ". Left the team"
+    // What they owe for is listed on the player screen only.
+    val subtitle = if (player.isActive) null else "Left the team"
     RuledRow(player.name, subtitle, { onPlayer(player.id) }, 66.dp) {
         Amount(state.money(owed))
         MarkPaidButton(player.name) { viewModel.playerPaid(player.id, owed) }

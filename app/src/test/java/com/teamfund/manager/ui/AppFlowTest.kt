@@ -287,7 +287,15 @@ class AppFlowTest {
         tapTag("choice_Dark")
         capture("31-settings-dark")
         tapTag("top_bar_back_button")
-        await("Monthly dues are due")
+        await("Still to pay")
+        assertTrue(compose.onAllNodesWithText("Monthly dues for", substring = true).fetchSemanticsNodes().isEmpty())
+        // New dues first ask next month; move the date back to check charging.
+        runBlocking {
+            val id = repository.getAllTeamsFlow().first().first().id
+            val dues = repository.getDueSchedulesFlow(id).first().first()
+            repository.saveDueSchedule(dues.copy(nextDueDate = 0L))
+        }
+        await("Monthly dues for", substring = true)
         capture("32-team-dark")
         val before = owed()
         tapTag("prompt_Charge")

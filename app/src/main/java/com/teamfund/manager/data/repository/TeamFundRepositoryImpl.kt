@@ -512,14 +512,14 @@ class TeamFundRepositoryImpl(
         return if (schedule.id != 0L) schedule.id else id
     }
 
-    override suspend fun generateDueContributions(teamId: Long, scheduleId: Long): Int = database.withTransaction {
-        val schedule = dueScheduleDao.getScheduleById(scheduleId) ?: return@withTransaction 0
-        if (!schedule.isActive) return@withTransaction 0
+    override suspend fun generateDueContributions(teamId: Long, scheduleId: Long): List<Long> = database.withTransaction {
+        val schedule = dueScheduleDao.getScheduleById(scheduleId) ?: return@withTransaction emptyList()
+        if (!schedule.isActive) return@withTransaction emptyList()
         // Charge each period once: nothing to generate until the due date is reached.
-        if (schedule.nextDueDate > System.currentTimeMillis()) return@withTransaction 0
+        if (schedule.nextDueDate > System.currentTimeMillis()) return@withTransaction emptyList()
         val players = playerDao.getActivePlayersForTeam(teamId)
-        if (players.isEmpty()) return@withTransaction 0
-        players.forEach { player ->
+        if (players.isEmpty()) return@withTransaction emptyList()
+        val fineIds = players.map { player ->
             fineDao.insertFine(
                 Fine(
                     teamId = teamId,
@@ -533,7 +533,14 @@ class TeamFundRepositoryImpl(
         }
         val nextMonth = nextDueDate(schedule.nextDueDate, schedule.period)
         dueScheduleDao.updateSchedule(schedule.copy(nextDueDate = nextMonth))
-        players.size
+        fineIds
+    }
+
+    override suspend fun undoDueContributions(schedule: DueSchedule, fineIds: List<Long>) {
+        database.withTransaction {
+            fineIds.forEach { deleteFine(it) }
+            dueScheduleDao.updateSchedule(schedule.toEntity())
+        }
     }
 
     /** Next due date one calendar period later (e.g. 31 Jan → 28/29 Feb for monthly). */

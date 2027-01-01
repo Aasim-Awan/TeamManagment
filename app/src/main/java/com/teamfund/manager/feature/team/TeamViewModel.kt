@@ -246,9 +246,21 @@ class TeamViewModel(
     fun chargeDues(schedule: DueSchedule) {
         saveGuard.launch(viewModelScope) {
             val current = state.value
-            val charged = repository.generateDueContributions(schedule.teamId, schedule.id)
-            AppLog.i("Dues charged to $charged players")
-            if (charged > 0) say("${count(charged, "player")} charged ${current.money(schedule.amountMinorUnits)}")
+            val fineIds = repository.generateDueContributions(schedule.teamId, schedule.id)
+            AppLog.i("Dues charged to ${fineIds.size} players")
+            if (fineIds.isNotEmpty()) {
+                say("${count(fineIds.size, "player")} charged ${current.money(schedule.amountMinorUnits)}") {
+                    repository.undoDueContributions(schedule, fineIds)
+                }
+            }
+        }
+    }
+
+    /** Stops asking; charges already made stay. */
+    fun stopDues(schedule: DueSchedule) {
+        saveGuard.launch(viewModelScope) {
+            repository.saveDueSchedule(schedule.copy(isActive = false))
+            say("${schedule.name} stopped") { repository.saveDueSchedule(schedule) }
         }
     }
 
@@ -418,12 +430,12 @@ class TeamViewModel(
         viewModelScope.launch { repository.setActiveSeason(season.teamId, season.id) }
     }
 
-    /** Due from the 1st of this month, so the Team tab asks right away and then on every 1st. */
+    /** First due on the 1st of next month, so the Team tab does not ask right after saving. */
     fun addMonthlyDues(name: String, amountMinorUnits: Long, onSaved: () -> Unit) {
         saveGuard.launch(viewModelScope) {
             val team = state.value.team ?: return@launch
             if (name.isBlank() || amountMinorUnits <= 0L) return@launch
-            val firstOfMonth = LocalDate.now().withDayOfMonth(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            val firstOfMonth = LocalDate.now().withDayOfMonth(1).plusMonths(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
             repository.saveDueSchedule(
                 DueSchedule(
                     teamId = team.id, name = name.trim(), amountMinorUnits = amountMinorUnits,

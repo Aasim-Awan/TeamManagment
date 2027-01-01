@@ -22,7 +22,6 @@ import com.teamfund.manager.domain.usecase.AllocatePaymentsUseCase
 /** Something a player still has to pay, or a part of it. */
 data class OpenCharge(
     val label: String,
-    val shortLabel: String,
     val date: Long,
     val amountMinorUnits: Long,
     val expenseId: Long? = null,
@@ -96,7 +95,6 @@ data class TeamState(
             expense.shares.filter { it.playerId == playerId && it.remainingAmountMinorUnits > 0L }.map {
                 OpenCharge(
                     label = expense.title,
-                    shortLabel = expense.category.takeIf { c -> c != ExpenseCategory.OTHER }?.shortName?.lowercase() ?: expense.title,
                     date = expense.date,
                     amountMinorUnits = it.remainingAmountMinorUnits,
                     expenseId = expense.id
@@ -104,7 +102,7 @@ data class TeamState(
             }
         }
         val charges = fines.filter { it.playerId == playerId && (openFines[it.id] ?: 0L) > 0L }.map {
-            OpenCharge(fineLabel(it), fineShortLabel(it), it.date, openFines.getValue(it.id), fineId = it.id)
+            OpenCharge(fineLabel(it), it.date, openFines.getValue(it.id), fineId = it.id)
         }
         return (shares + charges).sortedBy { it.date }
     }
@@ -118,13 +116,7 @@ data class TeamState(
         val rest = (summary(playerId)?.amountTeamShouldCollectMinorUnits ?: 0L) - open.sumOf { it.amountMinorUnits }
         val received = settlements.filter { it.toPlayerId == playerId }.maxByOrNull { it.date }
         if (rest <= 0L || received == null) return open
-        return open + OpenCharge("Money from the team", "money from the team", received.date, rest)
-    }
-
-    fun openSummary(playerId: Long): String {
-        val labels = openCharges(playerId).map { it.shortLabel }.distinct()
-        val shown = labels.take(3).joinToString(", ") + if (labels.size > 3) " and ${labels.size - 3} more" else ""
-        return shown.replaceFirstChar { it.uppercase() }
+        return open + OpenCharge("Money from the team", received.date, rest)
     }
 
     fun fineLabel(fine: Fine): String = when (fine.reason) {
@@ -133,14 +125,6 @@ data class TeamState(
         FineReason.LATE -> "Late"
         FineReason.NO_SHOW -> "No show"
         FineReason.OTHER, FineReason.CHARGE -> fine.note ?: "Charge"
-    }
-
-    private fun fineShortLabel(fine: Fine): String = when (fine.reason) {
-        FineReason.MATCH_FEE -> "match fee"
-        FineReason.DUES -> fine.note ?: "dues"
-        FineReason.LATE -> "late"
-        FineReason.NO_SHOW -> "no show"
-        else -> fineLabel(fine)
     }
 
     fun record(kind: RecordKind, id: Long): MoneyRecord? = when (kind) {

@@ -72,7 +72,10 @@ interface TeamFundRepository {
 
     fun getDueSchedulesFlow(teamId: Long): Flow<List<DueSchedule>>
     suspend fun saveDueSchedule(schedule: DueSchedule): Long
-    suspend fun generateDueContributions(teamId: Long, scheduleId: Long): Int
+    /** Returns the ids of the charges it made (empty when nothing was due). */
+    suspend fun generateDueContributions(teamId: Long, scheduleId: Long): List<Long>
+    /** Takes back one [generateDueContributions]: removes [fineIds] and restores [schedule] as it was before. */
+    suspend fun undoDueContributions(schedule: DueSchedule, fineIds: List<Long>)
 
     /**
      * Splits the ground fee between [playerIds] (everyone active when empty). On a later edit the
